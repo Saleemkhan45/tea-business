@@ -11,6 +11,7 @@ import { API_BASE_URL } from './features/auth/auth.api'
 import './style.css'
 import './audit.css'
 import './theme.css'
+import './mobile.css'
 
 initializeTheme()
 

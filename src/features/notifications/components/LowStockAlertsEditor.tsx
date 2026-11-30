@@ -35,8 +35,11 @@ export function LowStockAlertsEditor({ thresholds, products, onChange, onProduct
   const withAlert = useMemo(() => new Set(thresholds.map(row => row.itemId)), [thresholds])
   const matches = useMemo(() => {
     const term = normalize(query)
-    return products.filter(product => !term || normalize(product.itemName).includes(term)).slice(0, 8)
-  }, [products, query])
+    // Products that still need an alert come first; every match is listed (the menu scrolls).
+    return products
+      .filter(product => !term || normalize(product.itemName).includes(term))
+      .sort((a, b) => Number(withAlert.has(a.itemId)) - Number(withAlert.has(b.itemId)) || a.itemName.localeCompare(b.itemName))
+  }, [products, query, withAlert])
   const exact = products.find(product => normalize(product.itemName) === normalize(query))
   const isNew = Boolean(query.trim()) && !exact && !selected
   const canCreate = isNew && query.trim().length <= 160

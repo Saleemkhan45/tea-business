@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { Header } from './Header'
 import { Sidebar } from './Sidebar'
+import { MobileTabBar } from './MobileTabBar'
 import './navigation.css'
 import { RouteContent } from '../components/shared/RouteContent'
 import { trapNavigationTab } from './navigationFocus'
@@ -55,5 +56,5 @@ export function MainLayout() {
     }
   }, [mobileOpen, closeNavigation])
 
-  return <div className="app-shell"><Sidebar sidebarRef={sidebarRef} mobile={isMobile} collapsed={!isMobile && collapsed} open={mobileOpen} onToggleCollapse={() => setCollapsed(value => !value)} onClose={closeNavigation} /><div className="main-shell" inert={mobileOpen}><Header onMenu={() => setMobileOpen(true)} menuOpen={mobileOpen} /><main id="main-content"><RouteContent key={location.pathname}><Outlet /></RouteContent></main></div>{mobileOpen && <button type="button" className="scrim" tabIndex={-1} aria-label="Close navigation" onClick={closeNavigation} />}</div>
+  return <div className="app-shell"><Sidebar sidebarRef={sidebarRef} mobile={isMobile} collapsed={!isMobile && collapsed} open={mobileOpen} onToggleCollapse={() => setCollapsed(value => !value)} onClose={closeNavigation} /><div className="main-shell" inert={mobileOpen}><Header onMenu={() => setMobileOpen(true)} menuOpen={mobileOpen} /><main id="main-content"><RouteContent key={location.pathname}><Outlet /></RouteContent></main>{isMobile && !mobileOpen && <MobileTabBar onMore={() => setMobileOpen(true)} moreOpen={mobileOpen} />}</div>{mobileOpen && <button type="button" className="scrim" tabIndex={-1} aria-label="Close navigation" onClick={closeNavigation} />}</div>
 }

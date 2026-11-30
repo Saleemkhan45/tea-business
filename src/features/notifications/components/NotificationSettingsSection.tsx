@@ -28,7 +28,8 @@ function cloneSettings(settings: NotificationSettings): NotificationSettings {
   return {
     ...settings,
     enabled: { ...settings.enabled },
-    lowStockThresholds: settings.lowStockThresholds.map(item => ({ ...item })),
+    lowStockThresholds: (settings.lowStockThresholds ?? []).map(item => ({ ...item })),
+    lowStockProducts: settings.lowStockProducts ?? [],
   }
 }
 
