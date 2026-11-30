@@ -27,7 +27,8 @@ export function RegionsPage() {
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null)
   const deleteMutation = useMutation({
     mutationFn: (regionId: string) => regionalRequest(`/regions/${encodeURIComponent(regionId)}`, undefined, 'DELETE'),
-    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['regional'] }), client.invalidateQueries({ queryKey: ['suppliers'] })]),
+    // Stock, sales, purchases and khata entries for the region are removed too, so refresh every page's data.
+    onSuccess: () => client.invalidateQueries(),
   })
   function closeDeleteDialog() { setPendingDelete(null); deleteMutation.reset() }
   function confirmDelete() {
@@ -44,7 +45,7 @@ export function RegionsPage() {
     {catalogOpen && canManage && <CatalogProductModal receivingRegionId={selectedId || undefined} onClose={() => setCatalogOpen(false)} onSaved={() => { setCatalogOpen(false); setToast('Tea product saved successfully.') }} />}
     {pendingDelete && <ConfirmDialog
       title="Delete region?"
-      message={<p>Permanently delete the <strong>{pendingDelete.name}</strong> region? This cannot be undone. Regions with stock, sales or purchase history cannot be deleted.</p>}
+      message={<p>Permanently delete the <strong>{pendingDelete.name}</strong> region and everything recorded in it: its stock, stock movements, sales made from it (and their khata entries) and purchases received into it? They will be removed from the dashboard and reports. This cannot be undone.</p>}
       confirmLabel="Delete Region"
       busy={deleteMutation.isPending}
       error={deleteMutation.error?.message}
