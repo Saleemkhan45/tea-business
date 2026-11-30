@@ -10,6 +10,7 @@ import {
   createCustomerPurchase,
   createCustomer,
   deleteCustomer,
+  updateCustomer,
   getCustomerById,
   getCustomerDirectory,
   getCustomerLedger,
@@ -34,6 +35,7 @@ import type {
   LedgerFilters,
   PaymentDateRange,
   PaymentInsightsParams,
+  UpdateCustomerInput,
   VoidTransactionInput,
 } from './types'
 
@@ -92,6 +94,18 @@ export function useCreateCustomer() {
       queryClient.setQueryData(scopedKey(customerLedgerKeys.profile(customer.id), user), { customer })
       return Promise.all([queryClient.invalidateQueries({ queryKey: customerLedgerKeys.directory().slice(0, -1) }), queryClient.invalidateQueries({ queryKey: ['regional'] })])
     },
+  })
+}
+
+export function useUpdateCustomer() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ customerId, input }: { customerId: string; input: UpdateCustomerInput }) => updateCustomer(requireCustomerId(customerId), input),
+    retry: false,
+    onSuccess: (_result, { customerId }) => Promise.all([
+      queryClient.invalidateQueries({ queryKey: customerLedgerKeys.customer(customerId) }),
+      queryClient.invalidateQueries({ queryKey: customerLedgerKeys.directory().slice(0, -1) }),
+    ]),
   })
 }
 

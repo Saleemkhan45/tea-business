@@ -5,6 +5,7 @@ import type {
   AdjustmentApiResponse,
   CreateAdjustmentInput,
   CreateCustomerInput,
+  UpdateCustomerInput,
   CreateOpeningBalanceInput,
   CreatePaymentInput,
   CreatePurchaseInput,
@@ -178,6 +179,13 @@ export async function createCustomer(input: CreateCustomerInput) {
   })
   const result = createdCustomerSchema.safeParse(response)
   if (!result.success) throw new CustomerLedgerApiError('Customer save could not be confirmed. Check the customer directory before submitting again.', 502)
+  return result.data
+}
+
+export async function updateCustomer(customerId: string, input: UpdateCustomerInput) {
+  const response = await request<unknown>(customerPath(customerId), 'PATCH', input)
+  const result = createdCustomerSchema.safeParse(response)
+  if (!result.success) throw new CustomerLedgerApiError('Customer update could not be confirmed. Refresh the directory to check the saved details.', 502)
   return result.data
 }
 

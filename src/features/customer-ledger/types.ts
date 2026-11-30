@@ -51,6 +51,16 @@ export type CustomerDirectoryItem = {
 export type CustomerProfile = Pick<CustomerDirectoryItem, 'id' | 'name' | 'phone' | 'address' | 'status' | 'region' | 'city' | 'notes' | 'createdAt'>
 export type CustomerByIdResponse = { customer: CustomerProfile }
 
+export type UpdateCustomerInput = {
+  name: string
+  phone: string
+  address: string
+  region: string
+  city: string
+  notes: string
+  status: CustomerDirectoryStatus
+}
+
 export type CreateCustomerInput = {
   name: string
   phone?: string
