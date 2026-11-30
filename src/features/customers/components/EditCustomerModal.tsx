@@ -96,7 +96,7 @@ export function EditCustomerModal({ customer, onClose, onSaved }: Props) {
   }
 
   return <div className="customer-modal-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && !isSaving && onClose()}>
-    <section ref={dialogRef} className="customer-modal" role="dialog" aria-modal="true" aria-labelledby="edit-customer-title" aria-busy={isSaving}>
+    <section ref={dialogRef} className="customer-modal customer-add-modal customer-edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-customer-title" aria-busy={isSaving}>
       <header className="customer-modal-header"><div><span>Customer directory</span><h2 id="edit-customer-title">Edit Customer</h2></div><button type="button" onClick={onClose} disabled={isSaving} aria-label="Close edit customer modal"><X size={18} /></button></header>
       <form onSubmit={submit} noValidate>
         <fieldset className="customer-onboarding-fields" disabled={isSaving}>

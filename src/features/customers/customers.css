@@ -368,3 +368,6 @@ html[data-theme='dark'] .customer-calendar-cell.level-medium { color: #ddf4e5; b
 .icon-button-edit { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text, #344054); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .icon-button-edit:hover { background: color-mix(in srgb, var(--text, #344054) 8%, transparent); }
 .customer-edit-hint { margin: 4px 21px 14px; color: var(--muted); font-size: 12px; }
+.customer-edit-modal .customer-modal-select { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-size: 13px; font-weight: 600; }
+.customer-edit-modal .customer-modal-select .select-menu-trigger { width: 100%; min-height: 44px; }
+.customer-edit-modal .customer-edit-hint { margin: 0 21px 16px; }
