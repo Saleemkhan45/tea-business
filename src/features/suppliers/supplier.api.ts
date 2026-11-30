@@ -27,7 +27,7 @@ export class SupplierApiError extends Error {
 const statsSchema = z.object({ quantityKg: z.number(), valuePkr: z.number(), invoicedPkr: z.number(), unknownPayableCount: z.number(), paymentsPkr: z.number(), outstandingPkr: z.number(), count: z.number(), lastPurchase: z.string().nullable() })
 const directorySchema = z.object({ suppliers: z.array(supplierSchema.extend({ stats: statsSchema })), stats: statsSchema })
 export async function supplierRequest(path = '', body?: object, method = body ? 'POST' : 'GET', signal?: AbortSignal) {
-  const writing = method === 'POST' || method === 'PATCH'
+  const writing = method === 'POST' || method === 'PATCH' || method === 'DELETE'
   let response: Response
   try { response = await authenticatedFetch(`${API_BASE_URL}/purchases/suppliers${path}`, { method, ...(signal ? { signal } : {}), headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }) }
   catch (error) {
@@ -72,3 +72,7 @@ export async function reconcileSupplier(key: string) {
 
 
 
+
+export function deleteSupplier(id: string) {
+  return supplierRequest(`/${encodeURIComponent(id)}`, undefined, 'DELETE')
+}

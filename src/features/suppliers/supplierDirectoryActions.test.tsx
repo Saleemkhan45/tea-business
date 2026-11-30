@@ -6,9 +6,9 @@ vi.mock('react', async original => ({ ...await original<typeof import('react')>(
   if (!(index in fixture.states)) fixture.states[index] = initial
   return [fixture.states[index], (value: any) => { fixture.states[index] = typeof value === 'function' ? value(fixture.states[index]) : value }]
 } }))
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: fixture.invalidate, removeQueries: fixture.remove }) }))
+vi.mock('@tanstack/react-query', () => ({ useMutation: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null }), useQueryClient: () => ({ invalidateQueries: fixture.invalidate, removeQueries: fixture.remove }) }))
 vi.mock('../auth/auth.store', () => ({ useAuthStore: (select: any) => select({ session: { user: { role: 'admin' } } }) }))
-vi.mock('./supplier.api', () => ({ useSuppliers: () => ({ data: { suppliers: [], stats: { quantityKg: 0, valuePkr: 0, outstandingPkr: 0 } } }), useSupplier: () => ({}) }))
+vi.mock('./supplier.api', () => ({ useSuppliers: () => ({ data: { suppliers: [], stats: { quantityKg: 0, valuePkr: 0, outstandingPkr: 0 } } }), useSupplier: () => ({}), deleteSupplier: vi.fn() }))
 vi.mock('../regions/regionalInventory.api', () => ({ useRegions: () => ({ data: [] }), useProducts: () => ({ data: [] }) }))
 import { SuppliersPage } from '../../pages/SuppliersPage'
 import { AddSupplierModal } from './components/AddSupplierModal'

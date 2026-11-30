@@ -7,6 +7,7 @@ const stats = { quantityKg: 200, valuePkr: 130000, invoicedPkr: 130000, payments
 vi.mock('./supplier.api', () => ({
   useSuppliers: () => ({ data: fixture.state === 'ready' ? { suppliers: [{ _id: 'supplier', name: 'Actual supplier', contactPerson: 'Contact', phone: '03001234567', regions: ['region'], products: ['product'], status: 'active', stats }], stats } : fixture.state === 'empty' ? { suppliers: [], stats: { ...stats, quantityKg: 0, valuePkr: 0, outstandingPkr: 0 } } : undefined, isPending: fixture.state === 'loading', isError: fixture.state === 'error', error: new Error('API unavailable'), refetch: vi.fn() }),
   useSupplier: () => ({ data: undefined }),
+  deleteSupplier: vi.fn(),
 }))
 vi.mock('../regions/regionalInventory.api', () => ({ useRegions: () => ({ data: [{ _id: 'region', name: 'Islamabad' }] }), useProducts: () => ({ data: [{ _id: 'product', name: 'Green Tea', teaType: 'Green' }] }) }))
 import { SuppliersPage, supplierPeriod } from '../../pages/SuppliersPage'

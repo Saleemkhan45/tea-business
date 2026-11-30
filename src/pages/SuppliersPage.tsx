@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { FilePlus2, Search } from 'lucide-react'
-import { Badge, Button, PageContainer, Panel, SelectMenu, SummaryCard, Table, TableBody, TableHead } from '../components/shared'
+import { Badge, Button, ConfirmDialog, PageContainer, Panel, SelectMenu, SummaryCard, Table, TableBody, TableHead } from '../components/shared'
 import { AddSupplierModal } from '../features/suppliers/components/AddSupplierModal'
 import { SupplierDetailsDrawer } from '../features/suppliers/components/SupplierDetailsDrawer'
 import { SupplierActionsMenu } from '../features/suppliers/components/SupplierActionsMenu'
-import { useSupplier, useSuppliers } from '../features/suppliers/supplier.api'
+import { deleteSupplier, useSupplier, useSuppliers } from '../features/suppliers/supplier.api'
 import { useAuthStore } from '../features/auth/auth.store'
 import { useProducts, useRegions } from '../features/regions/regionalInventory.api'
 import { getPakistanBusinessDate, shiftBusinessDate } from '../business/utils/date'
@@ -37,7 +37,20 @@ export function SuppliersPage() {
   function reset() { setFilters(initial); setPeriod('all') }
   async function refresh() { await Promise.all([client.invalidateQueries({ queryKey: ['suppliers'] }), client.invalidateQueries({ queryKey: ['purchases', 'options'] })]) }
   function saved() { reset(); setAction(null); setAdding(false); setNotice('Supplier saved successfully.'); void refresh() }
-  function startAction(id: string, mode: NonNullable<typeof action>['mode']) {
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null)
+  const deleteMutation = useMutation({
+    mutationFn: deleteSupplier,
+    retry: false,
+    // Purchases from this supplier are removed too, so refresh every page's data.
+    onSuccess: () => client.invalidateQueries(),
+  })
+  function closeDeleteDialog() { setPendingDelete(null); deleteMutation.reset() }
+  function confirmDelete() {
+    if (!pendingDelete) return
+    const { id, name } = pendingDelete
+    deleteMutation.mutate(id, { onSuccess: () => { closeDeleteDialog(); setNotice(`${name} was deleted.`) } })
+  }
+  function startAction(id: string, mode: 'view' | 'edit' | 'purchases' | 'status') {
     client.removeQueries({ queryKey: ['suppliers', 'detail', id] })
     setAction({ id, mode })
   }
@@ -65,11 +78,20 @@ export function SuppliersPage() {
       <div className="supplier-period"><label>Purchase period<select value={period} onChange={event => { const value = event.target.value; setPeriod(value); setFilters(current => ({ ...current, ...supplierPeriod(value) })) }}><option value="all">Lifetime</option><option value="today">Today</option><option value="week">Last 7 Days</option><option value="month">This Month</option><option value="lastMonth">Last Month</option><option value="custom">Custom Date Range</option></select></label>{period === 'custom' && <><label>From<input type="date" value={filters.from} onChange={event => update('from', event.target.value)} /></label><label>To<input type="date" min={filters.from} value={filters.to} onChange={event => update('to', event.target.value)} /></label></>}<small>Purchase dates filter statistics and history. Service regions filter supplier profiles.</small></div>
       {directory.isPending && <div className="supplier-skeleton" role="status">Loading suppliers...</div>}
       {directory.isError && <div className="supplier-state" role="alert"><p>{directory.error.message}</p><Button onClick={() => void directory.refetch()}>Retry suppliers</Button></div>}
-      {directory.data && !directory.isError && <><Table><TableHead><tr><th>Supplier / Contact</th><th>Service Regions</th><th>Products Supplied</th><th>Purchased kg</th><th>Purchase Value</th><th>Last Purchase</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></TableHead><TableBody>{rows.map(row => <tr key={row._id}><td><div className="supplier-cell"><span className="supplier-avatar">{row.name.slice(0, 2).toUpperCase()}</span><div><button className="text-link" onClick={() => startAction(row._id, 'view')}>{row.name}</button><span>{row.contactPerson || row.phone || 'No contact provided'}</span></div></div></td><td>{row.regions.map(id => regions.data?.find(region => region._id === id)?.name ?? id).join(', ') || 'Not configured'}</td><td>{row.productOfferings?.length ?? 0} offerings / {row.products.length} catalog products</td><td>{row.stats.quantityKg.toLocaleString()}</td><td>{money(row.stats.valuePkr)}</td><td>{row.stats.lastPurchase ?? 'No purchases'}</td><td><Badge tone={row.status === 'active' ? 'success' : 'warning'}>{row.status}</Badge></td><td><SupplierActionsMenu status={row.status} canManage={canManage} name={row.name} onAction={mode => startAction(row._id, mode)} /></td></tr>)}</TableBody></Table>{!rows.length && <div className="supplier-state"><h3>No suppliers found</h3><p>Add a supplier or adjust your filters.</p><Button onClick={reset}>Reset Filters</Button></div>}<div className="table-footer">Showing {rows.length} suppliers · purchase totals include non-void invoices</div></>}
+      {directory.data && !directory.isError && <><Table><TableHead><tr><th>Supplier / Contact</th><th>Service Regions</th><th>Products Supplied</th><th>Purchased kg</th><th>Purchase Value</th><th>Last Purchase</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></TableHead><TableBody>{rows.map(row => <tr key={row._id}><td><div className="supplier-cell"><span className="supplier-avatar">{row.name.slice(0, 2).toUpperCase()}</span><div><button className="text-link" onClick={() => startAction(row._id, 'view')}>{row.name}</button><span>{row.contactPerson || row.phone || 'No contact provided'}</span></div></div></td><td>{row.regions.map(id => regions.data?.find(region => region._id === id)?.name ?? id).join(', ') || 'Not configured'}</td><td>{row.productOfferings?.length ?? 0} offerings / {row.products.length} catalog products</td><td>{row.stats.quantityKg.toLocaleString()}</td><td>{money(row.stats.valuePkr)}</td><td>{row.stats.lastPurchase ?? 'No purchases'}</td><td><Badge tone={row.status === 'active' ? 'success' : 'warning'}>{row.status}</Badge></td><td><SupplierActionsMenu status={row.status} canManage={canManage} name={row.name} onAction={mode => mode === 'delete' ? setPendingDelete({ id: row._id, name: row.name }) : startAction(row._id, mode)} /></td></tr>)}</TableBody></Table>{!rows.length && <div className="supplier-state"><h3>No suppliers found</h3><p>Add a supplier or adjust your filters.</p><Button onClick={reset}>Reset Filters</Button></div>}<div className="table-footer">Showing {rows.length} suppliers · purchase totals include non-void invoices</div></>}
     </Panel>
     {adding && <AddSupplierModal onClose={() => setAdding(false)} onSave={saved} onViewExisting={id => { setAdding(false); startAction(id, 'view'); void refresh() }} />}
     {action && (action.mode === 'view' || action.mode === 'purchases') && <SupplierDetailsDrawer key={action.id} onViewExisting={id => startAction(id, 'view')} canManage={canManage} id={action.id} from={filters.from} to={filters.to} purchasesOnly={action.mode === 'purchases'} onClose={() => setAction(null)} />}
     {action && (action.mode === 'edit' || action.mode === 'status') && (!edit.data ? <div className="modal-backdrop"><section className="sale-modal supplier-loading" role="dialog" aria-modal="true" aria-label="Load supplier for editing"><p role={edit.isError ? 'alert' : 'status'}>{edit.isError ? edit.error.message : 'Loading current supplier record...'}</p>{edit.isError && <Button onClick={() => void edit.refetch()}>Retry</Button>}<Button onClick={() => setAction(null)}>Close</Button></section></div> : <AddSupplierModal key={`${action.id}-${action.mode}`} supplier={action.mode === 'status' ? { ...edit.data.supplier, status: edit.data.supplier.status === 'active' ? 'inactive' : 'active' } : edit.data.supplier} onClose={() => setAction(null)} onSave={saved} onViewExisting={id => { setAdding(false); startAction(id, 'view'); void refresh() }} />)}
+    {pendingDelete && <ConfirmDialog
+      title="Delete supplier?"
+      message={<p>Permanently delete <strong>{pendingDelete.name}</strong> and all purchases recorded from them? They will be removed from the dashboard and reports. Stock already received stays in your regions. This cannot be undone.</p>}
+      confirmLabel="Delete Supplier"
+      busy={deleteMutation.isPending}
+      error={deleteMutation.error?.message}
+      onConfirm={confirmDelete}
+      onCancel={closeDeleteDialog}
+    />}
   </PageContainer>
 }
 
