@@ -142,7 +142,7 @@ export function CustomersPage() {
     }} />}
     {pendingDelete && <ConfirmDialog
       title="Delete customer?"
-      message={<p>Permanently delete <strong>{pendingDelete.name}</strong>? This cannot be undone. Customers with sales or khata history cannot be deleted.</p>}
+      message={<p>Permanently delete <strong>{pendingDelete.name}</strong> and all of their sales, khata entries and payments? They will be removed from the dashboard and reports. This cannot be undone.</p>}
       confirmLabel="Delete Customer"
       busy={deleteMutation.isPending}
       error={deleteMutation.error?.message}

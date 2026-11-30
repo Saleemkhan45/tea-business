@@ -116,10 +116,8 @@ export function useDeleteCustomer() {
     retry: false,
     onSuccess: (_result, customerId) => {
       queryClient.removeQueries({ queryKey: customerLedgerKeys.customer(customerId) })
-      return Promise.all([
-        queryClient.invalidateQueries({ queryKey: customerLedgerKeys.directory().slice(0, -1) }),
-        queryClient.invalidateQueries({ queryKey: ['collections'] }),
-      ])
+      // The customer's sales and khata are removed too, so dashboard, sales and report totals change.
+      return queryClient.invalidateQueries()
     },
   })
 }
