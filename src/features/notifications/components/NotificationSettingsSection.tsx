@@ -1,8 +1,9 @@
-import { BellRing, Clock, Save, Volume2 } from 'lucide-react'
+import { Clock, Save, Volume2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '../../../components/shared'
 import { NOTIFICATION_TYPES, useNotificationSettings, useUpdateNotificationSettings, type NotificationSettings, type NotificationType } from '../index'
 import { CollectionDeliverySettings } from './CollectionDeliverySettings'
+import { LowStockAlertsEditor } from './LowStockAlertsEditor'
 
 const TYPE_COPY: Record<NotificationType, { label: string; detail: string }> = {
   SALE_ADDED: { label: 'New sales', detail: 'Every sale recorded, with any amount added to khata.' },
@@ -45,13 +46,6 @@ export function NotificationSettingsSection() {
     setDraft(current => current ? { ...current, enabled: { ...current.enabled, [type]: enabled } } : current)
   }
 
-  function updateThreshold(itemId: string, threshold: number) {
-    setDraft(current => current ? {
-      ...current,
-      lowStockThresholds: current.lowStockThresholds.map(item => item.itemId === itemId ? { ...item, threshold } : item),
-    } : current)
-  }
-
   function saveSettings() {
     if (!draft) return
     updateSettings.mutate({
@@ -68,6 +62,8 @@ export function NotificationSettingsSection() {
       },
     })
   }
+
+  const dirty = Boolean(draft && settingsQuery.data && JSON.stringify(draft) !== JSON.stringify(cloneSettings(settingsQuery.data)))
 
   if (settingsQuery.isLoading) return <div className="notification-settings-state">Loading notification settings...</div>
   if (settingsQuery.isError) return <div className="notification-settings-state is-error">Notification settings are unavailable. <button type="button" onClick={() => settingsQuery.refetch()}>Retry</button></div>
@@ -90,18 +86,17 @@ export function NotificationSettingsSection() {
       <div className="notification-sound-row"><Volume2 size={15} /><span><strong>Realtime sound</strong><small>Play a quiet sound for new alerts.</small></span><button type="button" role="switch" aria-checked={draft.soundEnabled} className={`toggle ${draft.soundEnabled ? 'on' : ''}`} onClick={() => setDraft(current => current ? { ...current, soundEnabled: !current.soundEnabled } : current)}><i /></button></div>
     </div>
 
-    <div className="notification-thresholds">
-      <div className="notification-thresholds-heading"><BellRing size={15} /><strong>Low-stock thresholds</strong></div>
-      {draft.lowStockThresholds.map(item => <label key={item.itemId}>
-        <span><strong>{item.itemName}</strong><small>{item.stockKg.toLocaleString('en-PK')} kg in stock</small></span>
-        <input type="number" min="0" value={item.threshold} onChange={event => updateThreshold(item.itemId, Math.max(Number(event.target.value) || 0, 0))} />
-      </label>)}
-    </div>
+    <LowStockAlertsEditor
+      thresholds={draft.lowStockThresholds}
+      products={draft.lowStockProducts ?? []}
+      onChange={lowStockThresholds => setDraft(current => current ? { ...current, lowStockThresholds } : current)}
+    />
 
     <div className="notification-settings-actions">
+      {dirty && !notice && <span className="notification-unsaved">You have unsaved changes.</span>}
       {notice && <span role="status">{notice}</span>}
-      {updateSettings.isError && <span role="alert">Could not save notification settings.</span>}
-      <Button variant="primary" onClick={saveSettings} disabled={updateSettings.isPending}><Save size={15} /> {updateSettings.isPending ? 'Saving...' : 'Save notification settings'}</Button>
+      {updateSettings.isError && <span role="alert">{updateSettings.error.message || 'Could not save notification settings.'}</span>}
+      <Button variant="primary" onClick={saveSettings} disabled={updateSettings.isPending || !dirty}><Save size={15} /> {updateSettings.isPending ? 'Saving...' : 'Save notification settings'}</Button>
     </div>
   </div>
 }

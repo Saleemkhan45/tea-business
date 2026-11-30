@@ -63,6 +63,12 @@ export type NotificationSettings = {
     stockKg: number
     threshold: number
   }>
+  lowStockProducts?: Array<{
+    itemId: string
+    itemName: string
+    teaType: string
+    stockKg: number
+  }>
   noPaymentCutoffTime: string
   muteUntil: string | null
   soundEnabled: boolean
