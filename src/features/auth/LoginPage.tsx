@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Eye, EyeOff, Leaf, LogIn, ShieldCheck } from 'lucide-react'
+import { BarChart3, BookOpenCheck, Boxes, Eye, EyeOff, Leaf, LogIn, ShieldCheck } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
 import { Button } from '../../components/shared'
 import { AuthApiError, login, restoreSession } from './auth.api'
@@ -38,9 +38,23 @@ export function LoginPage() {
     finally { saving.current = false; setPending(false) }
   }
   return <main className="auth-page">
-    <header className="auth-brand"><span className="auth-brand-mark"><Leaf size={25} aria-hidden="true" /></span><div><strong>Tea Business</strong><small>Business Dashboard</small></div></header>
+    <aside className="auth-showcase" aria-hidden="true">
+      <div className="auth-showcase-brand"><span><Leaf size={22} /></span>Tea Business</div>
+      <div>
+        <h2>Run your tea business from one place.</h2>
+        <p>Sales, khata, purchases and stock across every region, always up to date.</p>
+        <ul className="auth-features">
+          <li><span><BookOpenCheck size={17} /></span>Sales and customer khata in one ledger</li>
+          <li><span><Boxes size={17} /></span>Regional stock with low-stock alerts</li>
+          <li><span><BarChart3 size={17} /></span>Daily reports and cash book</li>
+        </ul>
+      </div>
+      <small>Tea Wholesale Management · Private business workspace</small>
+    </aside>
+    <div className="auth-main">
+    <header className="auth-brand"><span className="auth-brand-mark"><Leaf size={22} aria-hidden="true" /></span><div><strong>Tea Business</strong><small>Business Dashboard</small></div></header>
     <section className="auth-login" aria-labelledby="login-title">
-      <span className="auth-label">YOUR BUSINESS, CONNECTED</span><h1 id="login-title">Welcome back</h1><p className="auth-intro">Sign in to manage your tea business.</p>
+      <span className="auth-label">Secure sign-in</span><h1 id="login-title">Welcome back</h1><p className="auth-intro">Sign in to manage your tea business.</p>
       {notice && <div className="auth-credential-notice" role="status"><p>{notice}</p><button type="button" aria-label="Dismiss account update notification" onClick={() => useAuthStore.setState({ notice: '' })}>Dismiss</button></div>}
       {status === 'error' && !error && <div role="alert"><p className="auth-error">{sessionError}</p><Button type="button" disabled={pending} onClick={() => void restoreSession()}>Retry connection</Button></div>}
       <form onSubmit={submit} noValidate aria-busy={pending}>
@@ -50,9 +64,10 @@ export function LoginPage() {
         {error && <p className="auth-error" role="alert">{error}</p>}
         <Button type="submit" variant="primary" loading={pending || status === 'loading'} disabled={pending || status === 'loading' || cooldown.remaining > 0}><LogIn size={17} />{cooldown.remaining ? `Try again in ${cooldown.remaining}s` : pending ? 'Signing in...' : status === 'loading' ? 'Checking session...' : retryable ? 'Retry sign in' : 'Sign in'}</Button>
       </form>
-      <p className="auth-session-note"><ShieldCheck size={15} aria-hidden="true" /> Trusted-device sessions renew during authorized activity within the server’s maximum lifetime. Sign out on shared computers.</p>
+      <p className="auth-session-note"><ShieldCheck size={15} aria-hidden="true" /> Your session is encrypted. Always sign out on shared computers.</p>
       <details className="auth-recovery"><summary>Need help signing in?</summary><p>Contact your shop owner or deployment administrator for account recovery. Passwords cannot be viewed or retrieved.</p></details>
     </section>
     <footer className="auth-footer">Tea Wholesale Management · Private business workspace</footer>
+    </div>
   </main>
 }

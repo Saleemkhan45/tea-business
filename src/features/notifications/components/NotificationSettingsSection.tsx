@@ -90,6 +90,12 @@ export function NotificationSettingsSection() {
       thresholds={draft.lowStockThresholds}
       products={draft.lowStockProducts ?? []}
       onChange={lowStockThresholds => setDraft(current => current ? { ...current, lowStockThresholds } : current)}
+      onProductCreated={(product, threshold) => setDraft(current => current ? {
+        ...current,
+        lowStockProducts: [...(current.lowStockProducts ?? []), product],
+        lowStockThresholds: [...current.lowStockThresholds, { itemId: product.itemId, itemName: product.itemName, stockKg: product.stockKg, threshold }]
+          .sort((a, b) => a.itemName.localeCompare(b.itemName)),
+      } : current)}
     />
 
     <div className="notification-settings-actions">

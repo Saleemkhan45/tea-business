@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { io, type Socket } from 'socket.io-client'
+import type { Socket } from 'socket.io-client'
 import { X } from 'lucide-react'
 import { getNotificationSocketUrl } from '../services/notifications.api'
 import type { AppNotification } from '../types'
@@ -67,7 +67,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    if (trustedViewing) return
+    // Vercel's serverless backend cannot hold socket connections, so realtime is opt-in.
+    // Without it the bell still refreshes every 30 seconds.
+    if (trustedViewing || import.meta.env.VITE_REALTIME_NOTIFICATIONS !== 'true') return
+    let cancelled = false
+    void import('socket.io-client').then(({ io }) => {
+    if (cancelled) return
     const socket = io(getNotificationSocketUrl(), {
       withCredentials: true,
       transports: ['websocket', 'polling'],
@@ -95,7 +100,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         if (cachedSettings?.soundEnabled) playNotificationTone()
     })
 
+    })
+
     return () => {
+      cancelled = true
       socketRef.current?.disconnect()
       socketRef.current = null
       if (pulseTimer.current) window.clearTimeout(pulseTimer.current)
