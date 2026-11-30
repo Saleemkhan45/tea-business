@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { CollectionScheduleCard } from '../../collections/CollectionScheduleCard'
 import { CollectionsPanel } from '../../collections/CollectionsPanel'
-import { CustomerWhatsAppCard } from '../../whatsapp/CustomerWhatsAppCard'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import type { LedgerFilters } from '../../customer-ledger'
@@ -74,7 +73,7 @@ export function CustomerDetailPage() {
     {summary.isPending ? <StateBlock variant="loading" title="Loading account summary" message="Fetching current ledger totals." /> : summary.isError ? <StateBlock variant="error" title="Account summary unavailable" message={getCustomerLedgerErrorMessage(summary.error)} action={<Button aria-label="Retry account summary" disabled={summary.isFetching} onClick={() => void summary.refetch()}><RefreshCw size={15} aria-hidden="true" /> Retry</Button>} /> : summary.data && <CustomerSummaryCards summary={summary.data.summary} />}
     {customer && summary.data?.summary && <div className="customer-profile-grid"><CustomerInformationPanel customer={customer} /><CustomerFinancialPanel summary={summary.data.summary} /></div>}
     {summary.data?.summary && <CustomerProductSummaryPanel summary={summary.data.summary} />}
-    {customer && <><CustomerWhatsAppCard customerId={customerId} /><CollectionScheduleCard customerId={customerId} /><CollectionsPanel customerId={customerId} /></>}
+    {customer && <><CollectionScheduleCard customerId={customerId} /><CollectionsPanel customerId={customerId} /></>}
     <CustomerPurchaseHistoryPanel transactions={ledger.data?.transactions} isPending={ledger.isPending} isError={ledger.isError} onRetry={() => void ledger.refetch()} />
     <CustomerPaymentHistoryPanel transactions={ledger.data?.transactions} isPending={ledger.isPending} isError={ledger.isError} onRetry={() => void ledger.refetch()} />
     <div className="customer-period-heading"><div><h2>Payment activity</h2><p>Insights for the selected business-date range</p></div><DateRangeMenu value={range} onChange={setRange} /></div>

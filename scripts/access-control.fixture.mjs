@@ -6,8 +6,8 @@ export function installAccessFixtures() {
   window.fetch = async (url, init = {}) => {
     const path = new URL(String(url), location.origin).pathname
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
-    if (path.endsWith('/notifications/settings')) return json({ enabled: { LOW_STOCK: true, PURCHASE_ADDED: true, SALES_UP: true, NO_PAYMENT_TODAY: true, KHATA_COLLECTION: true, WHATSAPP_MESSAGE: true }, lowStockThresholds: [], soundEnabled: false, noPaymentCutoffTime: '18:00', muteUntil: null })
-    if (path.includes('/notifications/collections/') || path.includes('/whatsapp/')) return json({ message: 'Optional delivery integration is not part of this isolated fixture.' }, 503)
+    if (path.endsWith('/notifications/settings')) return json({ enabled: { LOW_STOCK: true, PURCHASE_ADDED: true, SALES_UP: true, NO_PAYMENT_TODAY: true, KHATA_COLLECTION: true }, lowStockThresholds: [], soundEnabled: false, noPaymentCutoffTime: '18:00', muteUntil: null })
+    if (path.includes('/notifications/collections/')) return json({ message: 'Optional delivery integration is not part of this isolated fixture.' }, 503)
     if (path.endsWith('/auth/session') || path.endsWith('/auth/staff-session')) {
       if (staff && firstSession) { firstSession = false; return json({ trustedViewingAvailable: true }, 401) }
       const result = await base('/api/v1/auth/session').then(response => response.json())

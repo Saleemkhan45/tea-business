@@ -36,7 +36,6 @@ export function AppRouter() {
         <Route path={ROUTES.dashboard} element={<DashboardPage />} />
         <Route path={ROUTES.sales} element={<SalesPage />} />
         <Route path={ROUTES.customers} element={<CustomersPage />} />
-        <Route path={`${ROUTES.customers}/whatsapp`} element={<Navigate to={ROUTES.customers} replace />} />
         <Route path={`${ROUTES.customers}/:customerId`} element={<CustomerDetailPage />} />
         <Route path={ROUTES.purchases} element={<PurchasesPage />} />
         <Route path={ROUTES.purchaseHistory} element={<PurchaseHistoryPage />} />

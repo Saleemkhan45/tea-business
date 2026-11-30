@@ -22,7 +22,11 @@ function ScheduleEditor({ customerId, schedule, nextDate }: { customerId: string
   const [notice, setNotice] = useState('')
   const mutation = useMutation({ mutationFn: (value: Schedule) => collectionRequest(`/${customerId}/schedule`, value),
     onSuccess: async () => { setEditing(false); setNotice('Schedule saved. Existing due collections retain their original details.'); await client.invalidateQueries({ queryKey: ['collections'] }) } })
-  function save(event: FormEvent) { event.preventDefault(); mutation.mutate(draft) }
+  function save(event: FormEvent) {
+    event.preventDefault()
+    const channels = (draft.channels ?? ['in_app']).filter(channel => channel === 'in_app' || channel === 'push')
+    mutation.mutate({ ...draft, channels: channels.length ? channels : ['in_app'] })
+  }
   return <section className="collection-card" aria-label="Khata Collection Schedule">
     <div className="collection-heading"><div><h2>Khata Collection Schedule</h2><p>{schedule?.frequency === 'one_time' ? 'One-time' : 'Weekly'} · Asia/Karachi · {schedule?.status ?? 'Not configured'}</p></div>
       {!editing && <Button onClick={() => setEditing(true)}>Edit Schedule</Button>}</div>
@@ -34,7 +38,7 @@ function ScheduleEditor({ customerId, schedule, nextDate }: { customerId: string
       <label>Status<select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value as Schedule['status'] })}><option value="active">Enabled / Active</option><option value="paused">Paused</option><option value="disabled">Disabled</option></select></label>
       {(draft.frequency ?? 'weekly') === 'weekly' && <fieldset><legend>Collection days (weekly)</legend><div className="collection-weekdays">{DAYS.map((day, index) => <label key={day}><input type="checkbox" checked={draft.weekdays.includes(index)} onChange={e => setDraft({ ...draft, weekdays: e.target.checked ? [...draft.weekdays, index].sort() : draft.weekdays.filter(value => value !== index) })} />{day}</label>)}</div></fieldset>}
       <label>Schedule frequency<select value={draft.frequency ?? 'weekly'} onChange={e => setDraft({ ...draft, frequency: e.target.value as Schedule['frequency'] })}><option value="weekly">Weekly</option><option value="one_time">One-time (start date)</option></select></label>
-      <fieldset><legend>Notification channels</legend><div className="collection-weekdays">{(['in_app', 'push', 'whatsapp', 'customer_whatsapp'] as const).map(channel => <label key={channel}><input type="checkbox" checked={(draft.channels ?? ['in_app']).includes(channel)} onChange={e => { const channels = draft.channels ?? ['in_app']; setDraft({ ...draft, channels: e.target.checked ? [...channels, channel] : channels.filter(value => value !== channel) }) }} />{channel === 'in_app' ? 'Dashboard' : channel === 'push' ? 'Phone push' : channel === 'whatsapp' ? 'WhatsApp (operator)' : 'Send Collection Reminder to Customer via WhatsApp'}</label>)}</div><p>External channels also require authorized setup in Settings. Selecting a channel does not activate sending.</p></fieldset>
+      <fieldset><legend>Notification channels</legend><div className="collection-weekdays">{(['in_app', 'push'] as const).map(channel => <label key={channel}><input type="checkbox" checked={(draft.channels ?? ['in_app']).includes(channel)} onChange={e => { const channels = draft.channels ?? ['in_app']; setDraft({ ...draft, channels: e.target.checked ? [...channels, channel] : channels.filter(value => value !== channel) }) }} />{channel === 'in_app' ? 'Dashboard' : 'Phone push'}</label>)}</div><p>Phone push also requires setup in Settings. Selecting it does not activate sending.</p></fieldset>
       <label>Expected Collection Amount (PKR)<input required type="number" min="1" step="1" value={draft.expectedAmount || ''} onChange={e => setDraft({ ...draft, expectedAmount: Number(e.target.value) })} /></label>
       <label>Collection time (optional)<input type="time" value={draft.time} onChange={e => setDraft({ ...draft, time: e.target.value })} /></label>
       <label>Schedule start date<input required type="date" value={draft.startDate} min={!schedule ? getPakistanBusinessDate() : undefined} onChange={e => setDraft({ ...draft, startDate: e.target.value })} /></label>

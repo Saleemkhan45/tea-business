@@ -3,8 +3,6 @@ import { useEffect, useState } from 'react'
 import { Button } from '../../../components/shared'
 import { NOTIFICATION_TYPES, useNotificationSettings, useUpdateNotificationSettings, type NotificationSettings, type NotificationType } from '../index'
 import { CollectionDeliverySettings } from './CollectionDeliverySettings'
-import { WhatsAppIntegration } from '../../whatsapp/WhatsAppIntegration'
-import { useAuthStore } from '../../auth/auth.store'
 
 const TYPE_COPY: Record<NotificationType, { label: string; detail: string }> = {
   SALE_ADDED: { label: 'New sales', detail: 'Every sale recorded, with any amount added to khata.' },
@@ -12,7 +10,6 @@ const TYPE_COPY: Record<NotificationType, { label: string; detail: string }> = {
   KHATA_RECEIVED: { label: 'Khata payment received', detail: 'When a customer pays towards their khata.' },
   PASSWORD_CHANGED: { label: 'Password changed', detail: 'When anyone on the team changes their password.' },
   EMAIL_CHANGED: { label: 'Sign-in email changed', detail: 'When anyone on the team changes their sign-in email.' },
-  WHATSAPP_MESSAGE: { label: 'Customer WhatsApp replies', detail: 'Notify when an inbound customer or unlinked message arrives.' },
   KHATA_COLLECTION: { label: 'Khata collections', detail: 'Remind staff on scheduled collection days.' },
   LOW_STOCK: { label: 'Low stock alerts', detail: 'Warn when an item reaches its reorder limit.' },
   PURCHASE_ADDED: { label: 'Purchases (buying)', detail: 'When stock is bought from a supplier.' },
@@ -23,7 +20,7 @@ const TYPE_COPY: Record<NotificationType, { label: string; detail: string }> = {
 const TYPE_GROUPS: Array<{ title: string; detail: string; types: NotificationType[] }> = [
   { title: 'Business activity', detail: 'Day-to-day work recorded by your team.', types: ['SALE_ADDED', 'PURCHASE_ADDED', 'SUPPLIER_ADDED', 'KHATA_RECEIVED'] },
   { title: 'Account security', detail: 'Changes to how people sign in.', types: ['PASSWORD_CHANGED', 'EMAIL_CHANGED'] },
-  { title: 'Alerts & reminders', detail: 'Stock, payment and collection follow-ups.', types: ['LOW_STOCK', 'SALES_UP', 'NO_PAYMENT_TODAY', 'KHATA_COLLECTION', 'WHATSAPP_MESSAGE'] },
+  { title: 'Alerts & reminders', detail: 'Stock, payment and collection follow-ups.', types: ['LOW_STOCK', 'SALES_UP', 'NO_PAYMENT_TODAY', 'KHATA_COLLECTION'] },
 ]
 
 function cloneSettings(settings: NotificationSettings): NotificationSettings {
@@ -35,7 +32,6 @@ function cloneSettings(settings: NotificationSettings): NotificationSettings {
 }
 
 export function NotificationSettingsSection() {
-  const canManageWhatsApp = useAuthStore(state => ['owner', 'admin'].includes(state.session?.user.role ?? ''))
   const settingsQuery = useNotificationSettings()
   const updateSettings = useUpdateNotificationSettings()
   const [draft, setDraft] = useState<NotificationSettings | null>(null)
@@ -79,7 +75,6 @@ export function NotificationSettingsSection() {
 
   return <div className="notification-settings">
     <CollectionDeliverySettings />
-    {canManageWhatsApp && <WhatsAppIntegration />}
     {TYPE_GROUPS.map(group => <fieldset className="notification-type-group" key={group.title}>
       <legend><strong>{group.title}</strong><small>{group.detail}</small></legend>
       <div className="notification-settings-grid">

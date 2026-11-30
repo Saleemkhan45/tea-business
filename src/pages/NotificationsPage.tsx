@@ -16,7 +16,6 @@ const TYPE_OPTIONS: Array<{ value: NotificationType | ''; label: string }> = [
   { value: 'SALES_UP', label: 'Sales up' },
   { value: 'NO_PAYMENT_TODAY', label: 'No payment today' },
   { value: 'KHATA_COLLECTION', label: 'Khata collections' },
-  { value: 'WHATSAPP_MESSAGE', label: 'WhatsApp messages' },
 ]
 
 function formatDateTime(value: string) {

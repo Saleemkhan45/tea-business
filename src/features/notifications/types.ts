@@ -1,6 +1,6 @@
 export const NOTIFICATION_TYPES = [
   'SALE_ADDED', 'PURCHASE_ADDED', 'SUPPLIER_ADDED', 'KHATA_RECEIVED', 'PASSWORD_CHANGED', 'EMAIL_CHANGED',
-  'LOW_STOCK', 'SALES_UP', 'NO_PAYMENT_TODAY', 'KHATA_COLLECTION', 'WHATSAPP_MESSAGE',
+  'LOW_STOCK', 'SALES_UP', 'NO_PAYMENT_TODAY', 'KHATA_COLLECTION',
 ] as const
 export const NOTIFICATION_SEVERITIES = ['info', 'success', 'warning', 'danger'] as const
 
@@ -18,7 +18,6 @@ export type NotificationMeta = {
   phone?: string
   balanceDue?: number
   idleDays?: number | null
-  whatsAppUrl?: string
   todayTotal?: number
   yesterdayTotal?: number
   increasePercent?: number

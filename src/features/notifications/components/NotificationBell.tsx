@@ -14,7 +14,6 @@ const TYPE_LABELS: Record<NotificationType, string> = {
   KHATA_RECEIVED: 'Khata received',
   PASSWORD_CHANGED: 'Security',
   EMAIL_CHANGED: 'Security',
-  WHATSAPP_MESSAGE: 'WhatsApp reply',
   KHATA_COLLECTION: 'Khata collection',
   LOW_STOCK: 'Stock',
   PURCHASE_ADDED: 'Purchase',
@@ -61,17 +60,6 @@ function getIcon(type: NotificationType) {
   if (type === 'PURCHASE_ADDED') return <ShoppingCart size={16} />
   if (type === 'SALES_UP') return <TrendingUp size={16} />
   return <MessageCircle size={16} />
-}
-
-function formatPkr(value?: number) {
-  return `PKR ${Number(value ?? 0).toLocaleString('en-PK')}`
-}
-
-function buildWhatsAppUrl(notification: AppNotification) {
-  if (notification.meta.whatsAppUrl) return notification.meta.whatsAppUrl
-  const text = `${notification.meta.customerName ?? 'Customer'} has not paid today. Balance due ${formatPkr(notification.meta.balanceDue)}.`
-  const phone = String(notification.meta.phone ?? '').replace(/\D/g, '')
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
 }
 
 export function NotificationBell() {
@@ -183,7 +171,6 @@ function NotificationRow({ notification, onClose, onMarkRead, markingRead }: { n
         {notification.type === 'KHATA_COLLECTION' && <Link to={`/customers/${notification.entityId}`} onClick={onClose}>View customer / Receive payment</Link>}
         {notification.type === 'LOW_STOCK' && <Link to={`${ROUTES.purchases}?restock=${notification.entityId}`} onClick={onClose}><PackagePlus size={13} /> Restock</Link>}
         {notification.type === 'NO_PAYMENT_TODAY' && <>
-          <a href={buildWhatsAppUrl(notification)} target="_blank" rel="noreferrer"><MessageCircle size={13} /> Send WhatsApp</a>
           <Link to={`${ROUTES.sales}?customer=${encodeURIComponent(notification.meta.customerName ?? '')}`} onClick={onClose}>View customer</Link>
         </>}
         {notification.type === 'SALES_UP' && <Link to={ROUTES.reports} onClick={onClose}><TrendingUp size={13} /> View report</Link>}

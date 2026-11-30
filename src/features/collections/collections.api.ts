@@ -1,7 +1,7 @@
 import { API_BASE_URL, authenticatedFetch } from '../auth/auth.api'
 
 export type Schedule = {
-  frequency?: 'weekly' | 'one_time'; channels?: ('in_app' | 'push' | 'whatsapp' | 'customer_whatsapp')[]
+  frequency?: 'weekly' | 'one_time'; channels?: ('in_app' | 'push')[]
   weekdays: number[]; expectedAmount: number; time: string; startDate: string; endDate: string
   notes: string; status: 'active' | 'paused' | 'disabled'; revision: number
 }
