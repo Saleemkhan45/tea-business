@@ -1,53 +1,197 @@
-import { useState, type ChangeEvent } from 'react'
-import { Bell, Building2, Check, ImagePlus, Moon, Palette, Save, Settings2, SlidersHorizontal, Sun, X } from 'lucide-react'
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
+import { Bell, Building2, Check, ImagePlus, LockKeyhole, Moon, Palette, RotateCcw, Save, Sun, Trash2, UserRound } from 'lucide-react'
 import { getPreferredTheme, useTheme } from '../app/theme'
 import { Button, PageContainer, Panel } from '../components/shared'
 import { NotificationSettingsSection } from '../features/notifications/components/NotificationSettingsSection'
-import '../features/settings/settings.css'
 import { PasswordSecuritySection } from '../features/auth/PasswordSecuritySection'
 import { EmailSecuritySection } from '../features/auth/EmailSecuritySection'
 import { SessionSecuritySection } from '../features/auth/SessionSecuritySection'
 import { AccountSecuritySection } from '../features/auth/AccountSecuritySection'
+import '../features/settings/settings.css'
 
-type SettingsState = {
+type BusinessProfile = {
   businessName: string
   phone: string
   email: string
   address: string
-  currency: string
-  weightUnit: string
-  dateFormat: string
-  defaultTeaType: string
-  defaultRegion: string
-  tax: string
-  lowStockAlerts: boolean
-  dailySalesReminder: boolean
-  purchaseAlerts: boolean
-  theme: 'light' | 'dark'
-  layout: 'comfortable' | 'compact'
-  logoName: string
+  logoDataUrl: string
 }
 
-const INITIAL_SETTINGS: SettingsState = {
-  businessName: 'Tea Business', phone: '+92 300 1234567', email: 'hello@teabusiness.example', address: '24 Garden Road, Islamabad, Pakistan', currency: 'PKR - Pakistani Rupee', weightUnit: 'Kilograms (kg)', dateFormat: 'DD MMM YYYY', defaultTeaType: 'Green Tea', defaultRegion: 'Islamabad', tax: '0', lowStockAlerts: true, dailySalesReminder: true, purchaseAlerts: false, theme: 'light', layout: 'comfortable', logoName: '',
+const PROFILE_STORAGE_KEY = 'tea-business.business-profile'
+const MAX_LOGO_BYTES = 512 * 1024
+const EMPTY_PROFILE: BusinessProfile = { businessName: '', phone: '', email: '', address: '', logoDataUrl: '' }
+
+const SECTIONS = [
+  { id: 'account', label: 'Account', icon: UserRound },
+  { id: 'security', label: 'Sign-in & Security', icon: LockKeyhole },
+  { id: 'notifications', label: 'Notifications', icon: Bell },
+  { id: 'business-profile', label: 'Business Profile', icon: Building2 },
+  { id: 'appearance', label: 'Appearance', icon: Palette },
+] as const
+
+type SectionId = (typeof SECTIONS)[number]['id']
+
+function loadProfile(): BusinessProfile {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PROFILE_STORAGE_KEY) ?? 'null') as Partial<BusinessProfile> | null
+    return saved ? { ...EMPTY_PROFILE, ...saved } : { ...EMPTY_PROFILE }
+  } catch {
+    return { ...EMPTY_PROFILE }
+  }
+}
+
+function useActiveSection() {
+  const [active, setActive] = useState<SectionId>('account')
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+      if (visible) setActive(visible.target.id as SectionId)
+    }, { rootMargin: '-15% 0px -70% 0px' })
+    for (const section of SECTIONS) {
+      const element = document.getElementById(section.id)
+      if (element) observer.observe(element)
+    }
+    return () => observer.disconnect()
+  }, [])
+  return [active, setActive] as const
 }
 
 export function SettingsPage() {
-  const [, setTheme] = useTheme()
-  const [savedSettings, setSavedSettings] = useState(() => ({ ...INITIAL_SETTINGS, theme: getPreferredTheme() }))
-  const [draft, setDraft] = useState(() => ({ ...INITIAL_SETTINGS, theme: getPreferredTheme() }))
-  const [notice, setNotice] = useState('')
+  const [theme, setTheme] = useTheme()
+  const [active, setActive] = useActiveSection()
+  const [savedProfile, setSavedProfile] = useState<BusinessProfile>(loadProfile)
+  const [profile, setProfile] = useState<BusinessProfile>(savedProfile)
+  const [profileError, setProfileError] = useState('')
+  const [toast, setToast] = useState('')
+  const profileDirty = JSON.stringify(profile) !== JSON.stringify(savedProfile)
+  const currentTheme = theme ?? getPreferredTheme()
 
-  function update<K extends keyof SettingsState>(field: K, value: SettingsState[K]) {
-    setDraft(current => ({ ...current, [field]: value }))
-    if (field === 'theme') setTheme(value as SettingsState['theme'])
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(''), 2600)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  function updateProfile<K extends keyof BusinessProfile>(field: K, value: BusinessProfile[K]) {
+    setProfile(current => ({ ...current, [field]: value }))
+    setProfileError('')
   }
-  function handleLogo(event: ChangeEvent<HTMLInputElement>) { update('logoName', event.target.files?.[0]?.name ?? '') }
-  function saveChanges() { setSavedSettings(draft); setTheme(draft.theme); setNotice('Settings saved locally.'); window.setTimeout(() => setNotice(''), 2600) }
-  function cancelChanges() { setDraft(savedSettings); setTheme(savedSettings.theme); setNotice('Unsaved changes discarded.'); window.setTimeout(() => setNotice(''), 2600) }
 
-  return <PageContainer className="settings-page"><div className="page-heading settings-page-heading"><div><div className="eyebrow"><span className="pulse" /> Workspace configuration</div><h1>Settings</h1><p>Manage your business preferences and dashboard experience.</p></div><div className="settings-actions"><Button onClick={cancelChanges}><X size={15} /> Cancel</Button><Button variant="primary" className="primary-button" onClick={saveChanges}><Save size={15} /> Save Changes</Button></div></div><div className="settings-layout"><aside className="settings-nav" aria-label="Settings sections"><a className="settings-nav-item active" href="#business-profile"><Building2 size={16} /> Business Profile</a><a className="settings-nav-item" href="#regional-settings"><SlidersHorizontal size={16} /> Regional Settings</a><a className="settings-nav-item" href="#sales-settings"><Settings2 size={16} /> Sales Settings</a><a className="settings-nav-item" href="#account-security">Account &amp; Security</a><a className="settings-nav-item" href="#notifications"><Bell size={16} /> Notifications</a><a className="settings-nav-item" href="#appearance"><Palette size={16} /> Appearance</a></aside><div className="settings-content"><section className="account-security-grid" aria-label="Account and security"><AccountSecuritySection /><EmailSecuritySection /><PasswordSecuritySection /><SessionSecuritySection /></section><Panel className="settings-panel" id="business-profile"><SectionHeading icon={<Building2 size={16} />} title="Business Profile" detail="Keep your company details up to date." /><div className="settings-form-grid"><Field label="Business Name"><input value={draft.businessName} onChange={event => update('businessName', event.target.value)} /></Field><Field label="Phone"><input type="tel" value={draft.phone} onChange={event => update('phone', event.target.value)} /></Field><Field label="Email"><input type="email" value={draft.email} onChange={event => update('email', event.target.value)} /></Field><Field label="Address" wide><textarea rows={3} value={draft.address} onChange={event => update('address', event.target.value)} /></Field><div className="settings-field settings-field-wide"><span>Logo</span><div className="logo-upload"><div className="logo-preview"><span>{draft.logoName ? draft.logoName.slice(0, 2).toUpperCase() : 'TB'}</span></div><div><label className="upload-button"><ImagePlus size={15} /> {draft.logoName ? 'Change logo' : 'Upload logo'}<input type="file" accept="image/*" onChange={handleLogo} /></label><small>PNG or JPG, up to 2MB. The preview updates locally before saving.</small></div></div></div></div></Panel><Panel className="settings-panel" id="regional-settings"><SectionHeading icon={<SlidersHorizontal size={16} />} title="Regional Settings" detail="Choose the formats your team uses every day." /><div className="settings-form-grid"><Field label="Currency"><select value={draft.currency} onChange={event => update('currency', event.target.value)}><option>PKR - Pakistani Rupee</option><option>USD - US Dollar</option><option>EUR - Euro</option></select></Field><Field label="Weight Unit"><select value={draft.weightUnit} onChange={event => update('weightUnit', event.target.value)}><option>Kilograms (kg)</option><option>Pounds (lb)</option></select></Field><Field label="Date Format"><select value={draft.dateFormat} onChange={event => update('dateFormat', event.target.value)}><option>DD MMM YYYY</option><option>MMM DD, YYYY</option><option>YYYY-MM-DD</option></select></Field></div></Panel><Panel className="settings-panel" id="sales-settings"><SectionHeading icon={<Settings2 size={16} />} title="Sales Settings" detail="Set sensible defaults for daily entries." /><div className="settings-form-grid"><Field label="Default Tea Type"><select value={draft.defaultTeaType} onChange={event => update('defaultTeaType', event.target.value)}><option>Green Tea</option><option>Black Tea</option></select></Field><Field label="Default Region"><select value={draft.defaultRegion} onChange={event => update('defaultRegion', event.target.value)}><option>Islamabad</option><option>Lahore</option><option>Peshawar</option><option>Karachi</option><option>Rawalpindi</option></select></Field><Field label="Tax (%)"><input type="number" min="0" max="100" step="0.1" value={draft.tax} onChange={event => update('tax', event.target.value)} /></Field></div></Panel><Panel className="settings-panel" id="notifications"><SectionHeading icon={<Bell size={16} />} title="Notification Settings" detail="Choose which operational reminders appear." /><NotificationSettingsSection /></Panel><Panel className="settings-panel" id="appearance"><SectionHeading icon={<Palette size={16} />} title="Appearance" detail="Tune the workspace for your preferred rhythm." /><div className="appearance-options"><div><span className="settings-label">Light / Dark Mode</span><div className="segmented-control"><button type="button" aria-pressed={draft.theme === 'light'} className={draft.theme === 'light' ? 'selected' : ''} onClick={() => update('theme', 'light')}><Sun size={14} /> Light</button><button type="button" aria-pressed={draft.theme === 'dark'} className={draft.theme === 'dark' ? 'selected' : ''} onClick={() => update('theme', 'dark')}><Moon size={14} /> Dark</button></div></div><div><span className="settings-label">Layout Density</span><div className="segmented-control"><button type="button" aria-pressed={draft.layout === 'comfortable'} className={draft.layout === 'comfortable' ? 'selected' : ''} onClick={() => update('layout', 'comfortable')}>Comfortable</button><button type="button" aria-pressed={draft.layout === 'compact'} className={draft.layout === 'compact' ? 'selected' : ''} onClick={() => update('layout', 'compact')}>Compact</button></div></div></div></Panel></div></div>{notice && <div className="settings-toast" role="status"><Check size={15} /> {notice}</div>}</PageContainer>
+  function handleLogo(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) { setProfileError('Choose a PNG or JPG image.'); return }
+    if (file.size > MAX_LOGO_BYTES) { setProfileError('Logo must be 512 KB or smaller.'); return }
+    const reader = new FileReader()
+    reader.onload = () => updateProfile('logoDataUrl', String(reader.result ?? ''))
+    reader.onerror = () => setProfileError('The logo could not be read. Try another image.')
+    reader.readAsDataURL(file)
+  }
+
+  function saveProfile() {
+    if (profile.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email.trim())) { setProfileError('Enter a valid business email.'); return }
+    const next = { ...profile, businessName: profile.businessName.trim(), phone: profile.phone.trim(), email: profile.email.trim(), address: profile.address.trim() }
+    try {
+      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      setProfileError('Could not save on this device. Try a smaller logo.')
+      return
+    }
+    setSavedProfile(next)
+    setProfile(next)
+    setToast('Business profile saved.')
+  }
+
+  function changeTheme(next: 'light' | 'dark') {
+    setTheme(next)
+    setToast(`${next === 'dark' ? 'Dark' : 'Light'} mode turned on.`)
+  }
+
+  const initials = (profile.businessName.trim() || 'Tea Business').split(/\s+/).slice(0, 2).map(word => word[0]?.toUpperCase() ?? '').join('')
+
+  return <PageContainer className="settings-page">
+    <div className="page-heading settings-page-heading">
+      <div><div className="eyebrow">Workspace configuration</div><h1>Settings</h1><p>Manage your account, security, notifications and how the dashboard looks.</p></div>
+    </div>
+
+    <div className="settings-layout">
+      <nav className="settings-nav" aria-label="Settings sections">
+        {SECTIONS.map(({ id, label, icon: Icon }) => <a key={id} href={`#${id}`} className={`settings-nav-item ${active === id ? 'active' : ''}`} aria-current={active === id ? 'true' : undefined} onClick={() => setActive(id)}><Icon size={16} aria-hidden="true" /> {label}</a>)}
+      </nav>
+
+      <div className="settings-content">
+        <section id="account" className="settings-section" aria-labelledby="settings-account-title">
+          <SectionHeading id="settings-account-title" title="Account" detail="Your name, role and sign-in identity." />
+          <AccountSecuritySection />
+        </section>
+
+        <section id="security" className="settings-section" aria-labelledby="settings-security-title">
+          <SectionHeading id="settings-security-title" title="Sign-in & Security" detail="Change your email or password and manage signed-in devices. Every change sends a notification to your team." />
+          <div className="settings-security-grid"><EmailSecuritySection /><PasswordSecuritySection /></div>
+          <SessionSecuritySection />
+        </section>
+
+        <section id="notifications" className="settings-section" aria-labelledby="settings-notifications-title">
+          <SectionHeading id="settings-notifications-title" title="Notifications" detail="Choose which activity appears in the dashboard bell." />
+          <Panel className="settings-panel"><NotificationSettingsSection /></Panel>
+        </section>
+
+        <section id="business-profile" className="settings-section" aria-labelledby="settings-business-title">
+          <SectionHeading id="settings-business-title" title="Business Profile" detail="Your shop details. Saved on this device." />
+          <Panel className="settings-panel">
+            <div className="settings-form-grid">
+              <div className="settings-field settings-field-wide">
+                <span>Logo</span>
+                <div className="logo-upload">
+                  <div className="logo-preview">{profile.logoDataUrl ? <img src={profile.logoDataUrl} alt="Business logo preview" /> : <span>{initials}</span>}</div>
+                  <div>
+                    <div className="logo-actions">
+                      <label className="upload-button"><ImagePlus size={15} aria-hidden="true" /> {profile.logoDataUrl ? 'Change logo' : 'Upload logo'}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleLogo} /></label>
+                      {profile.logoDataUrl && <button type="button" className="text-button-danger" onClick={() => updateProfile('logoDataUrl', '')}><Trash2 size={14} aria-hidden="true" /> Remove</button>}
+                    </div>
+                    <small>PNG, JPG or WebP, up to 512 KB.</small>
+                  </div>
+                </div>
+              </div>
+              <Field label="Business name"><input value={profile.businessName} maxLength={120} placeholder="e.g. Khan Tea Traders" onChange={event => updateProfile('businessName', event.target.value)} /></Field>
+              <Field label="Phone"><input type="tel" value={profile.phone} maxLength={40} placeholder="e.g. +92 300 1234567" onChange={event => updateProfile('phone', event.target.value)} /></Field>
+              <Field label="Business email" wide><input type="email" value={profile.email} maxLength={254} placeholder="e.g. orders@yourshop.pk" onChange={event => updateProfile('email', event.target.value)} /></Field>
+              <Field label="Address" wide><textarea rows={3} value={profile.address} maxLength={300} placeholder="Shop address" onChange={event => updateProfile('address', event.target.value)} /></Field>
+            </div>
+            {profileError && <p className="settings-error" role="alert">{profileError}</p>}
+            <div className="settings-panel-actions">
+              <Button disabled={!profileDirty} onClick={() => { setProfile(savedProfile); setProfileError('') }}><RotateCcw size={15} aria-hidden="true" /> Discard changes</Button>
+              <Button variant="primary" disabled={!profileDirty} onClick={saveProfile}><Save size={15} aria-hidden="true" /> Save profile</Button>
+            </div>
+          </Panel>
+        </section>
+
+        <section id="appearance" className="settings-section" aria-labelledby="settings-appearance-title">
+          <SectionHeading id="settings-appearance-title" title="Appearance" detail="Changes apply right away on this device." />
+          <Panel className="settings-panel">
+            <div className="appearance-options">
+              <div>
+                <span className="settings-label" id="theme-label">Theme</span>
+                <div className="segmented-control" role="group" aria-labelledby="theme-label">
+                  <button type="button" aria-pressed={currentTheme === 'light'} className={currentTheme === 'light' ? 'selected' : ''} onClick={() => changeTheme('light')}><Sun size={14} aria-hidden="true" /> Light</button>
+                  <button type="button" aria-pressed={currentTheme === 'dark'} className={currentTheme === 'dark' ? 'selected' : ''} onClick={() => changeTheme('dark')}><Moon size={14} aria-hidden="true" /> Dark</button>
+                </div>
+              </div>
+            </div>
+          </Panel>
+        </section>
+      </div>
+    </div>
+    {toast && <div className="settings-toast" role="status"><Check size={15} aria-hidden="true" /> {toast}</div>}
+  </PageContainer>
 }
 
-function SectionHeading({ icon, title, detail }: { icon: React.ReactNode; title: string; detail: string }) { return <div className="settings-section-heading"><span>{icon}</span><div><h2>{title}</h2><p>{detail}</p></div></div> }
-function Field({ label, children, wide = false }: { label: string; children: React.ReactNode; wide?: boolean }) { return <label className={`settings-field ${wide ? 'settings-field-wide' : ''}`}><span>{label}</span>{children}</label> }
+function SectionHeading({ id, title, detail }: { id: string; title: string; detail: string }) {
+  return <div className="settings-section-title"><h2 id={id}>{title}</h2><p>{detail}</p></div>
+}
+
+function Field({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
+  return <label className={`settings-field ${wide ? 'settings-field-wide' : ''}`}><span>{label}</span>{children}</label>
+}

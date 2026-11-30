@@ -7,13 +7,24 @@ import { WhatsAppIntegration } from '../../whatsapp/WhatsAppIntegration'
 import { useAuthStore } from '../../auth/auth.store'
 
 const TYPE_COPY: Record<NotificationType, { label: string; detail: string }> = {
+  SALE_ADDED: { label: 'New sales', detail: 'Every sale recorded, with any amount added to khata.' },
+  SUPPLIER_ADDED: { label: 'Supplier added', detail: 'When a new supplier joins the directory.' },
+  KHATA_RECEIVED: { label: 'Khata payment received', detail: 'When a customer pays towards their khata.' },
+  PASSWORD_CHANGED: { label: 'Password changed', detail: 'When anyone on the team changes their password.' },
+  EMAIL_CHANGED: { label: 'Sign-in email changed', detail: 'When anyone on the team changes their sign-in email.' },
   WHATSAPP_MESSAGE: { label: 'Customer WhatsApp replies', detail: 'Notify when an inbound customer or unlinked message arrives.' },
   KHATA_COLLECTION: { label: 'Khata collections', detail: 'Remind staff on scheduled collection days.' },
   LOW_STOCK: { label: 'Low stock alerts', detail: 'Warn when an item reaches its reorder limit.' },
-  PURCHASE_ADDED: { label: 'Purchase added', detail: 'Notify when supplier stock is recorded.' },
+  PURCHASE_ADDED: { label: 'Purchases (buying)', detail: 'When stock is bought from a supplier.' },
   SALES_UP: { label: 'Sales up', detail: 'Notify once daily when sales cross yesterday total.' },
   NO_PAYMENT_TODAY: { label: 'No payment today', detail: 'Remind staff about unpaid customer balances.' },
 }
+
+const TYPE_GROUPS: Array<{ title: string; detail: string; types: NotificationType[] }> = [
+  { title: 'Business activity', detail: 'Day-to-day work recorded by your team.', types: ['SALE_ADDED', 'PURCHASE_ADDED', 'SUPPLIER_ADDED', 'KHATA_RECEIVED'] },
+  { title: 'Account security', detail: 'Changes to how people sign in.', types: ['PASSWORD_CHANGED', 'EMAIL_CHANGED'] },
+  { title: 'Alerts & reminders', detail: 'Stock, payment and collection follow-ups.', types: ['LOW_STOCK', 'SALES_UP', 'NO_PAYMENT_TODAY', 'KHATA_COLLECTION', 'WHATSAPP_MESSAGE'] },
+]
 
 function cloneSettings(settings: NotificationSettings): NotificationSettings {
   return {
@@ -69,12 +80,15 @@ export function NotificationSettingsSection() {
   return <div className="notification-settings">
     <CollectionDeliverySettings />
     {canManageWhatsApp && <WhatsAppIntegration />}
-    <div className="notification-settings-grid">
-      {NOTIFICATION_TYPES.map(type => <div className="notification-setting-toggle" key={type}>
-        <span><strong>{TYPE_COPY[type].label}</strong><small>{TYPE_COPY[type].detail}</small></span>
-        <button type="button" role="switch" aria-checked={draft.enabled[type]} className={`toggle ${draft.enabled[type] ? 'on' : ''}`} onClick={() => updateEnabled(type, !draft.enabled[type])}><i /></button>
-      </div>)}
-    </div>
+    {TYPE_GROUPS.map(group => <fieldset className="notification-type-group" key={group.title}>
+      <legend><strong>{group.title}</strong><small>{group.detail}</small></legend>
+      <div className="notification-settings-grid">
+        {group.types.filter(type => NOTIFICATION_TYPES.includes(type)).map(type => <div className="notification-setting-toggle" key={type}>
+          <span id={`notification-toggle-${type}`}><strong>{TYPE_COPY[type].label}</strong><small>{TYPE_COPY[type].detail}</small></span>
+          <button type="button" role="switch" aria-labelledby={`notification-toggle-${type}`} aria-checked={draft.enabled[type] !== false} className={`toggle ${draft.enabled[type] !== false ? 'on' : ''}`} onClick={() => updateEnabled(type, draft.enabled[type] === false)}><i /></button>
+        </div>)}
+      </div>
+    </fieldset>)}
 
     <div className="notification-settings-row">
       <label><Clock size={15} /><span>No-payment cutoff</span><input type="time" value={draft.noPaymentCutoffTime} onChange={event => setDraft(current => current ? { ...current, noPaymentCutoffTime: event.target.value } : current)} /></label>

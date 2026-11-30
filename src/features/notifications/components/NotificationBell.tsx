@@ -1,4 +1,4 @@
-import { Bell, Check, CheckCheck, CircleAlert, ExternalLink, MessageCircle, PackagePlus, PackageX, RefreshCw, ShoppingCart, TrendingUp } from 'lucide-react'
+import { Bell, Check, CheckCheck, CircleAlert, ExternalLink, HandCoins, KeyRound, Mail, MessageCircle, PackagePlus, PackageX, Receipt, RefreshCw, ShoppingCart, TrendingUp, Truck } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../../constants/routes'
@@ -9,6 +9,11 @@ import type { AppNotification, NotificationType } from '../types'
 type NotificationTab = 'all' | 'unread'
 
 const TYPE_LABELS: Record<NotificationType, string> = {
+  SALE_ADDED: 'Sale',
+  SUPPLIER_ADDED: 'Supplier',
+  KHATA_RECEIVED: 'Khata received',
+  PASSWORD_CHANGED: 'Security',
+  EMAIL_CHANGED: 'Security',
   WHATSAPP_MESSAGE: 'WhatsApp reply',
   KHATA_COLLECTION: 'Khata collection',
   LOW_STOCK: 'Stock',
@@ -47,6 +52,11 @@ function groupNotifications(notifications: AppNotification[]) {
 }
 
 function getIcon(type: NotificationType) {
+  if (type === 'SALE_ADDED') return <Receipt size={16} />
+  if (type === 'SUPPLIER_ADDED') return <Truck size={16} />
+  if (type === 'KHATA_RECEIVED') return <HandCoins size={16} />
+  if (type === 'PASSWORD_CHANGED') return <KeyRound size={16} />
+  if (type === 'EMAIL_CHANGED') return <Mail size={16} />
   if (type === 'LOW_STOCK') return <PackageX size={16} />
   if (type === 'PURCHASE_ADDED') return <ShoppingCart size={16} />
   if (type === 'SALES_UP') return <TrendingUp size={16} />
@@ -178,6 +188,10 @@ function NotificationRow({ notification, onClose, onMarkRead, markingRead }: { n
         </>}
         {notification.type === 'SALES_UP' && <Link to={ROUTES.reports} onClick={onClose}><TrendingUp size={13} /> View report</Link>}
         {notification.type === 'PURCHASE_ADDED' && <Link to={ROUTES.purchases} onClick={onClose}><ShoppingCart size={13} /> View purchase</Link>}
+        {notification.type === 'SALE_ADDED' && <Link to={ROUTES.sales} onClick={onClose}><Receipt size={13} /> View sales</Link>}
+        {notification.type === 'SUPPLIER_ADDED' && <Link to={ROUTES.suppliers} onClick={onClose}><Truck size={13} /> View suppliers</Link>}
+        {notification.type === 'KHATA_RECEIVED' && <Link to={`${ROUTES.customers}/${notification.entityId}`} onClick={onClose}><HandCoins size={13} /> View khata</Link>}
+        {(notification.type === 'PASSWORD_CHANGED' || notification.type === 'EMAIL_CHANGED') && <Link to={`${ROUTES.settings}#security`} onClick={onClose}><KeyRound size={13} /> Review security</Link>}
         {!notification.read && <button type="button" disabled={markingRead} onClick={onMarkRead}><Check size={13} /> Mark read</button>}
       </div>
     </div>

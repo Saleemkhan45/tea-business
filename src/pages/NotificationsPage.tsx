@@ -6,6 +6,11 @@ import { NOTIFICATION_TYPES, useMarkAllNotificationsRead, useMarkNotificationRea
 
 const TYPE_OPTIONS: Array<{ value: NotificationType | ''; label: string }> = [
   { value: '', label: 'All types' },
+  { value: 'SALE_ADDED', label: 'Sales' },
+  { value: 'SUPPLIER_ADDED', label: 'Suppliers added' },
+  { value: 'KHATA_RECEIVED', label: 'Khata received' },
+  { value: 'PASSWORD_CHANGED', label: 'Password changed' },
+  { value: 'EMAIL_CHANGED', label: 'Email changed' },
   { value: 'LOW_STOCK', label: 'Low stock' },
   { value: 'PURCHASE_ADDED', label: 'Purchase added' },
   { value: 'SALES_UP', label: 'Sales up' },

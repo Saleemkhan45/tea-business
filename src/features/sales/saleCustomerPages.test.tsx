@@ -4,7 +4,8 @@ const f = vi.hoisted(() => ({ states: [] as any[], cursor: 0, flow: undefined as
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useMemo: (read: () => unknown) => read(), useEffect: vi.fn(), useRef: (current: unknown) => ({ current }), useState: (initial: any) => { const i = f.cursor++; if (!(i in f.states)) f.states[i] = typeof initial === 'function' ? initial() : initial; return [f.states[i], (next: any) => { f.states[i] = typeof next === 'function' ? next(f.states[i]) : next }] } }))
 vi.mock('react-router-dom', async original => ({ ...await original<typeof import('react-router-dom')>(), useLocation: () => ({ search: '', key: 'offline' }), useSearchParams: () => [new URLSearchParams(), vi.fn()] }))
 vi.mock('./useSaleCustomerNavigation', () => ({ useSaleCustomerNavigation: () => ({ flow: f.flow, returnToSale: f.back, clearNavigationDraft: f.clear }) }))
-vi.mock('../customer-ledger', () => ({ useCustomerDirectory: () => ({ data: { customers: [], pagination: { page: 1, pages: 1, total: 0 } } }) }))
+vi.mock('../customer-ledger', () => ({ useCustomerDirectory: () => ({ data: { customers: [], pagination: { page: 1, pages: 1, total: 0 } } }), useDeleteCustomer: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null }) }))
+vi.mock('../auth/auth.store', () => ({ useAuthStore: (select: any) => select({ session: { user: { role: 'owner' } } }) }))
 vi.mock('./useSales', () => ({ useSales: () => ({ data: { sales: [] } }), useSalesSummary: () => ({}), useVoidSale: () => ({}) }))
 import { CustomersPage } from '../customers/pages/CustomersPage'
 import { SalesPage } from '../../pages/SalesPage'

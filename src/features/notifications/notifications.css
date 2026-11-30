@@ -748,3 +748,7 @@ html[data-theme='dark'] .notifications-pagination button {
     animation: none;
   }
 }
+.notification-type-group{display:grid;gap:10px;margin:0 0 18px;padding:0;border:0;min-width:0}
+.notification-type-group legend{display:grid;gap:2px;margin-bottom:10px;padding:0}
+.notification-type-group legend strong{color:var(--ink);font-size:14px}
+.notification-type-group legend small{color:var(--muted);font-size:12px}
