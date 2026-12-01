@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { RegionalProductSelector, regionalSaleItems, SellingRegionSelector } from './components/RegionalSaleSelectors'
+import { ProductNameInput, RegionalProductSelector, regionalSaleItems, SellingRegionSelector } from './components/RegionalSaleSelectors'
 import type { SaleStockItem } from './types/salesApi'
 
 const region = '507f1f77bcf86cd799439020'
@@ -22,7 +22,7 @@ describe('shared regional sale selectors', () => {
   })
   it('requires a region before enabling inventory', () => {
     expect(products(catalog(), '')).toContain('Select a selling region to view its inventory.')
-    expect(products(catalog(), '')).toMatch(/aria-label="Sale inventory item[^>]*disabled/)
+    expect(products(catalog(), '')).toMatch(/aria-label="Product name"[^>]*disabled/)
   })
   it('distinguishes missing assignments, zero stock, loading and API failure', () => {
     expect(products(catalog([]))).toContain('No active regional products are assigned here.')
@@ -31,17 +31,16 @@ describe('shared regional sale selectors', () => {
     expect(products(catalog([], { isError: true }))).toContain('Retry inventory')
     expect(products(catalog([]))).toContain(`/regions?region=${region}`)
   })
-  it('maps available products and configured price and blocks programmatic zero-stock selection', () => {
+  it('takes a typed product name, matches this region stock and blocks zero-stock products', () => {
     const changed = vi.fn()
-    const tree = RegionalProductSelector({ region, value: '', catalog: catalog([item, { ...item, id: 'zero', availableKg: 0 }]), onChange: changed })
-    const select = tree.props.children[1]
-    expect(select.props.options[1]).toMatchObject({ value: item.id, disabled: false })
-    expect(select.props.options[1].label).toContain('800')
-    expect(select.props.options[2].disabled).toBe(true)
-    select.props.onChange(item.id)
-    expect(changed).toHaveBeenLastCalledWith(item)
-    select.props.onChange('zero')
-    expect(changed).toHaveBeenLastCalledWith(undefined)
+    const tree = RegionalProductSelector({ region, value: '', catalog: catalog([item, { ...item, id: 'zero', name: 'Empty Tea', availableKg: 0 }]), onChange: changed })
+    const input = tree.props.children[1]
+    expect(input.type).toBe(ProductNameInput)
+    expect(input.props.items.map((row: SaleStockItem) => row.id)).toEqual([item.id, 'zero'])
+    const html = renderToStaticMarkup(input)
+    expect(html).toContain('Type the product name')
+    expect(html).toContain('2 kg in stock')
+    expect(html).not.toContain('Empty Tea')
   })
   it('filters inactive regions and provides searchable in-flow selectors and retry states', () => {
     const query = { data: [{ _id: region, name: 'Islamabad', status: 'active' }, { _id: 'inactive', name: 'Inactive', status: 'inactive' }], isPending: false, isError: false, refetch: vi.fn() } as unknown as RegionProps['regions']

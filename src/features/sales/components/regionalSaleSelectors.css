@@ -17,3 +17,9 @@
 .regional-sale-field .select-menu-trigger > svg { flex: none; }
 .regional-sale-field .field-error { color: #d55450; }
 .regional-sale-field .select-menu-option { scroll-margin-block: 8px; }
+
+.sale-product-name { display: grid; gap: 6px; }
+.sale-product-name input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; font-weight: 400; }
+.sale-product-name input:focus-visible { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 15%, transparent); }
+.sale-product-name input:disabled { opacity: .6; }
+.sale-product-hint.is-ok { color: #067647; font-size: 12px; font-weight: 600; }
