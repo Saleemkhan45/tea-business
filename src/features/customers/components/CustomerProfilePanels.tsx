@@ -171,17 +171,33 @@ export function CustomerPurchaseHistoryPanel({ transactions, isPending, isError,
   </Panel>
 }
 
-export function CustomerPaymentHistoryPanel({ transactions, isPending, isError, onRetry }: PurchaseHistoryPanelProps) {
-  const payments = (transactions ?? []).filter((transaction): transaction is CustomerPaymentTransaction => transaction.type === 'payment')
+const PAYMENT_TIME_FORMAT = new Intl.DateTimeFormat('en-PK', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Karachi' })
+
+export function CustomerPaymentHistoryPanel({ transactions, rows, isPending, isError, onRetry }: PurchaseHistoryPanelProps & { rows?: LedgerRow[] }) {
+  // Newest first, so today's collection is at the top.
+  const payments = (transactions ?? [])
+    .filter((transaction): transaction is CustomerPaymentTransaction => transaction.type === 'payment')
+    .sort((a, b) => b.businessDate.localeCompare(a.businessDate) || b.createdAt.localeCompare(a.createdAt))
+  const balanceAfter = new Map((rows ?? []).map(row => [row.transactionId, row.runningBalancePkr]))
+  const active = payments.filter(payment => payment.status === 'active')
+  const totalReceived = active.reduce((sum, payment) => sum + payment.amountPkr, 0)
+  const lastPayment = active[0]
 
   return <Panel className="customer-profile-panel customer-payment-history-panel" aria-label="Customer payment history">
     <div className="customer-section-heading"><div><h2>Payment History</h2><p>Receipts recorded against this customer account</p></div><Banknote size={18} aria-hidden="true" /></div>
+    {!isPending && !isError && active.length > 0 && <dl className="customer-payment-totals">
+      <div><dt>Total received</dt><dd>{formatPKR(totalReceived)}</dd></div>
+      <div><dt>Payments</dt><dd>{active.length.toLocaleString('en-PK')}</dd></div>
+      <div><dt>Last payment</dt><dd>{lastPayment ? `${formatPKR(lastPayment.amountPkr)} · ${formatBusinessDate(lastPayment.businessDate)}` : '-'}</dd></div>
+    </dl>}
     {isPending ? <StateBlock variant="loading" title="Loading payment history" message="Fetching customer payment records." />
       : isError ? <StateBlock variant="error" title="Payment history unavailable" message="Try loading payments again." action={<Button onClick={onRetry}>Retry</Button>} />
         : payments.length === 0 ? <StateBlock title="No payments recorded" message="Customer receipts will appear here after payment is recorded." />
-          : <Table className="customer-payment-history-table"><caption className="sr-only">Customer payment history</caption><TableHead><tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Method</th><th scope="col">Reference</th><th scope="col">Source</th><th scope="col">Entered By</th><th scope="col">Status</th></tr></TableHead><TableBody>{payments.map(payment => <tr key={payment.id} className={payment.status === 'voided' ? 'is-voided' : ''}>
+          : <Table className="customer-payment-history-table"><caption className="sr-only">Customer payment history</caption><TableHead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Amount</th><th scope="col">Khata after</th><th scope="col">Method</th><th scope="col">Reference</th><th scope="col">Source</th><th scope="col">Entered By</th><th scope="col">Status</th></tr></TableHead><TableBody>{payments.map(payment => <tr key={payment.id} className={payment.status === 'voided' ? 'is-voided' : ''}>
             <td>{formatBusinessDate(payment.businessDate)}</td>
+            <td>{PAYMENT_TIME_FORMAT.format(new Date(payment.createdAt))}</td>
             <td><strong>{formatPKR(payment.amountPkr)}</strong></td>
+            <td>{balanceAfter.has(payment.id) ? formatPKR(balanceAfter.get(payment.id) ?? 0) : '-'}</td>
             <td>{payment.paymentMethod.replace('_', ' ')}</td>
             <td>{payment.reference || '-'}</td>
             <td>{payment.saleId ? `Sale ${payment.saleId.slice(-6).toUpperCase()}` : 'Account payment'}</td>

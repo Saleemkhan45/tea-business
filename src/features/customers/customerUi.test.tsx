@@ -116,8 +116,10 @@ const salePaymentTransaction: CustomerLedgerTransaction = {
   paymentMethod: 'cash',
 }
 
-function renderDetail(id = customerId) {
-  return renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[`/customers/${id}`]}><Routes><Route path="/customers/:customerId" element={<CustomerDetailPage />} /></Routes></MemoryRouter></QueryClientProvider>)
+// The customer page is split into tabs; render every tab so checks cover the whole page.
+const DETAIL_TABS = ['', '?tab=payments', '?tab=purchases', '?tab=collections', '?tab=khata']
+function renderDetail(id = customerId, tabs = DETAIL_TABS) {
+  return tabs.map(query => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[`/customers/${id}${query}`]}><Routes><Route path="/customers/:customerId" element={<CustomerDetailPage />} /></Routes></MemoryRouter></QueryClientProvider>)).join('')
 }
 
 function renderCustomers(route = '/customers') {
@@ -476,7 +478,7 @@ describe('customer ledger presentation', () => {
     queries.profile.mockReturnValue({ isPending: false, isError: true, error: new CustomerLedgerApiError('Network failed', 0), refetch })
     const states = vi.spyOn(shared, 'StateBlock')
 
-    renderDetail()
+    renderDetail(customerId, [''])
     const props = states.mock.calls.find(([state]) => state.title === 'Customer profile unavailable')?.[0]
     const button = props?.action
     expect(isValidElement(button)).toBe(true)

@@ -137,6 +137,8 @@ export function useCustomerLedger(customerId: string | undefined, filters: Ledge
     queryFn: () => getCustomerLedger(requireCustomerId(customerId), filters),
     enabled: isValidCustomerId(customerId) && validDateRange(filters.from, filters.to),
     retry: retryCustomerQuery,
+    // Keep payments and purchases current while the customer page is open (pauses in background tabs).
+    refetchInterval: 30_000,
   })
 }
 
@@ -146,6 +148,7 @@ export function useCustomerLedgerSummary(customerId: string | undefined, referen
     queryFn: () => getCustomerLedgerSummary(requireCustomerId(customerId), referenceDate),
     enabled: isValidCustomerId(customerId),
     retry: retryCustomerQuery,
+    refetchInterval: 30_000,
   })
 }
 

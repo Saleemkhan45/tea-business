@@ -378,3 +378,21 @@ html[data-theme='dark'] .customer-calendar-cell.level-medium { color: #ddf4e5; b
 .customer-payment-remaining { margin: 0; color: var(--muted); font-size: 13px; }
 .customer-payment-remaining strong { color: var(--ink); }
 .customer-payment-remaining .is-over { color: var(--danger, #b42318); }
+
+/* Customer page sections */
+.customer-tabs { position: sticky; top: 64px; z-index: 6; display: flex; gap: 4px; margin: 4px 0 2px; padding: 5px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); scrollbar-width: none; }
+.customer-tabs::-webkit-scrollbar { display: none; }
+.customer-tab { flex: none; min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.customer-tab:hover { color: var(--ink); background: color-mix(in srgb, var(--blue) 6%, transparent); }
+.customer-tab.is-active { color: #fff; background: var(--blue); }
+.customer-tab:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.customer-tab-panel { display: grid; gap: 16px; min-width: 0; }
+.customer-payment-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
+.customer-payment-totals div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--blue) 3%, var(--panel)); }
+.customer-payment-totals dt { color: var(--muted); font-size: 12px; }
+.customer-payment-totals dd { margin: 4px 0 0; color: var(--ink); font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .customer-tabs { top: 60px; margin-inline: -4px; }
+  .customer-payment-totals { grid-template-columns: 1fr 1fr; }
+  .customer-payment-totals div:last-child { grid-column: 1 / -1; }
+}
