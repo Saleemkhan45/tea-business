@@ -27,7 +27,12 @@ const PAYMENT_OPTIONS = PAYMENT_METHODS.map(value => ({ value, label: value.repl
 
 export function CustomerQuickActions(props: Props) {
   return props.mode === 'purchase'
-    ? <AddSaleModal initialCustomerId={props.customerId} onClose={props.onClose} onSave={() => props.onSuccess('Sale recorded.')} />
+    ? <AddSaleModal initialCustomerId={props.customerId} startOnKhata onClose={props.onClose} onSave={sale => {
+      const due = Math.max(0, (sale.totalAmount ?? 0) - (sale.amountPaid ?? 0))
+      props.onSuccess(due > 0
+        ? `Sale of ${formatPKR(sale.totalAmount)} recorded. ${formatPKR(due)} added to khata.`
+        : `Sale of ${formatPKR(sale.totalAmount)} recorded and fully paid.`)
+    }} />
     : <ReceivePaymentDialog {...props} />
 }
 
@@ -77,7 +82,10 @@ function ReceivePaymentDialog({ customerId, customerName, outstandingPkr, collec
     saving.current = true
     try {
       await payment.mutateAsync(pendingPayment.current)
-      onSuccess('Payment recorded.')
+      const received = pendingPayment.current.amountPkr
+      onSuccess(outstandingPkr === undefined
+        ? `${formatPKR(received)} received.`
+        : `${formatPKR(received)} received. Remaining khata: ${formatPKR(Math.max(0, outstandingPkr - received))}.`)
     } catch (issue) {
       if (definitiveLedgerFailure(issue, uncertainPayment.current)) pendingPayment.current = null
       else uncertainPayment.current = true
@@ -100,7 +108,19 @@ function ReceivePaymentDialog({ customerId, customerName, outstandingPkr, collec
       <form onSubmit={submit} noValidate>
         <dl className="customer-payment-context"><div><dt>Customer</dt><dd>{customerName ?? 'Customer account'}</dd></div><div><dt>Current Khata</dt><dd>{outstandingPkr === undefined ? 'Unavailable' : formatPKR(outstandingPkr)}</dd></div></dl>
         <fieldset className="customer-modal-fields sale-form-fields" disabled={isSaving || Boolean(pendingPayment.current)}>
-          <label>Amount Received (PKR)<input required type="number" min="1" step="1" max={outstandingPkr} value={amount} onChange={event => setAmount(event.target.value)} /></label>
+          <div className="customer-wide-field customer-payment-amount">
+            <label>Amount Received (PKR)<input required type="number" inputMode="numeric" min="1" step="1" max={outstandingPkr} value={amount} onChange={event => setAmount(event.target.value)} /></label>
+            {outstandingPkr !== undefined && outstandingPkr > 0 && <div className="customer-payment-quick" role="group" aria-label="Quick amounts">
+              {[100, 500, 1000].filter(value => value < outstandingPkr).map(value => <button type="button" key={value} onClick={() => setAmount(String(value))}>{formatPKR(value)}</button>)}
+              <button type="button" onClick={() => setAmount(String(outstandingPkr))}>Full khata</button>
+            </div>}
+            {outstandingPkr !== undefined && <p className="customer-payment-remaining" aria-live="polite">{(() => {
+              const value = Number(amount)
+              if (!amount.trim() || !Number.isFinite(value) || value <= 0) return <>Khata now: <strong>{formatPKR(outstandingPkr)}</strong></>
+              if (value > outstandingPkr) return <span className="is-over">More than the khata of {formatPKR(outstandingPkr)}</span>
+              return <>Khata after this payment: <strong>{formatPKR(outstandingPkr - value)}</strong></>
+            })()}</p>}
+          </div>
           <div className="customer-modal-select"><span>Payment Method</span><SelectMenu value={paymentMethod} options={PAYMENT_OPTIONS} onChange={setPaymentMethod} ariaLabel="Payment method" /></div>
           <label>Date<input required type="date" max={today} value={businessDate} onChange={event => setBusinessDate(event.target.value)} /></label>
           <label>Reference / Receipt #<input maxLength={120} value={reference} onChange={event => setReference(event.target.value)} /></label>

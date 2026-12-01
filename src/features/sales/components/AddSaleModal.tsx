@@ -4,9 +4,9 @@ import { SaleEntryForm } from './SaleEntryForm'
 import type { SaleDraft } from '../saleCustomerNavigation'
 import { useSaleCustomerNavigation } from '../useSaleCustomerNavigation'
 
-type Props = { onClose: () => void; onSave: (sale: SaleDto) => void; initialCustomerId?: string; initialDraft?: SaleDraft }
+type Props = { onClose: () => void; onSave: (sale: SaleDto) => void; initialCustomerId?: string; startOnKhata?: boolean; initialDraft?: SaleDraft }
 
-export function AddSaleModal({ onClose, onSave, initialCustomerId, initialDraft }: Props) {
+export function AddSaleModal({ onClose, onSave, initialCustomerId, startOnKhata, initialDraft }: Props) {
   const submission = useSaleSubmission()
   const navigation = useSaleCustomerNavigation()
   function close() {
@@ -14,6 +14,7 @@ export function AddSaleModal({ onClose, onSave, initialCustomerId, initialDraft 
   }
   return <SaleEntryForm
     initialCustomerId={initialCustomerId}
+    startOnKhata={startOnKhata}
     initialDraft={initialDraft}
     onAddNewCustomer={draft => {
       if (!submission.hasActiveRequest && submission.reset()) navigation.beginCustomerCreation(draft)

@@ -25,6 +25,8 @@ type Props = {
   error: Error | null
   onReset?: () => void
   initialCustomerId?: string
+  /** Start as a khata (credit) sale with nothing paid, e.g. when opened from a customer's page. */
+  startOnKhata?: boolean
   initialDraft?: SaleDraft
   onAddNewCustomer?: (draft: SaleDraft) => void
 }
@@ -38,8 +40,8 @@ const statusOptions: Array<{ value: SaleFormValues['status']; label: string }> =
   { value: 'completed', label: 'Completed' }, { value: 'pending', label: 'Pending' },
 ]
 
-export function SaleEntryForm({ sale, onClose, onSubmit, submitting, locked = false, error, onReset, initialCustomerId, initialDraft, onAddNewCustomer }: Props) {
-  const [form, setForm] = useState(() => ({ ...initialSaleForm(sale), ...(!sale ? initialDraft?.form : {}), customerId: sale?.customer ?? initialCustomerId ?? initialDraft?.form.customerId ?? '' }))
+export function SaleEntryForm({ sale, onClose, onSubmit, submitting, locked = false, error, onReset, initialCustomerId, startOnKhata = false, initialDraft, onAddNewCustomer }: Props) {
+  const [form, setForm] = useState(() => ({ ...initialSaleForm(sale), ...(!sale && startOnKhata ? { paymentMethod: 'credit' as const, amountPaid: '0' } : {}), ...(!sale ? initialDraft?.form : {}), customerId: sale?.customer ?? initialCustomerId ?? initialDraft?.form.customerId ?? '' }))
   const [errors, setErrors] = useState<SaleFormErrors>({})
   const [sellingRegion, setSellingRegion] = useState(sale?.sellingRegion ?? initialDraft?.sellingRegion ?? '')
   const initialValues = useRef(initialSaleForm(sale))

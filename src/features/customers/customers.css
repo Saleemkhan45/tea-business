@@ -371,3 +371,10 @@ html[data-theme='dark'] .customer-calendar-cell.level-medium { color: #ddf4e5; b
 .customer-edit-modal .customer-modal-select { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-size: 13px; font-weight: 600; }
 .customer-edit-modal .customer-modal-select .select-menu-trigger { width: 100%; min-height: 44px; }
 .customer-edit-modal .customer-edit-hint { margin: 0 21px 16px; }
+.customer-payment-amount { display: grid; gap: 8px; }
+.customer-payment-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.customer-payment-quick button { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.customer-payment-quick button:hover { border-color: var(--blue); color: var(--blue); }
+.customer-payment-remaining { margin: 0; color: var(--muted); font-size: 13px; }
+.customer-payment-remaining strong { color: var(--ink); }
+.customer-payment-remaining .is-over { color: var(--danger, #b42318); }
