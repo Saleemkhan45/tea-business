@@ -5,7 +5,7 @@ export const purchaseDtoSchema = z.object({
   status: z.enum(['received', 'pending', 'in_transit', 'voided']), receivingRegion: z.string().optional(), regionName: z.string().optional(),
   productName: z.string().optional(), supplierName: z.string().optional(), unitCost: z.number().optional(),
   taxAmount: z.number().optional(), discountAmount: z.number().optional(), shippingAmount: z.number().optional(),
-  notes: z.string().optional(), reference: z.string().optional(), createdBy: z.string().optional(), receivedAt: z.string().optional(),
+  notes: z.string().optional(), reference: z.string().optional(), createdBy: z.string().optional(), receivedAt: z.string().optional(), createdAt: z.string().optional(),
   paidAmount: z.number(), voidReason: z.string().optional(),
   payments: z.array(z.object({ amountPkr: z.number(), method: z.string(), businessDate: z.string(), createdBy: z.string(), reference: z.string().optional() })).optional(),
 })

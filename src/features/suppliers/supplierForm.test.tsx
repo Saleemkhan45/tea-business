@@ -10,7 +10,7 @@ vi.mock('@tanstack/react-query', () => ({ useMutation: (options: any) => ({ isPe
 vi.mock('./supplier.api', () => ({ saveSupplier: fixture.send, reconcileSupplier: fixture.check, supplierRequest: fixture.read, supplierSchema: { parse: (value: unknown) => value } }))
 vi.mock('../regions/regionalInventory.api', () => ({ useRegions: () => ({ data: [{ _id: 'region', name: 'Islamabad' }, { _id: 'last-region', name: 'Karkhano' }] }), useProducts: () => ({ data: [{ _id: 'product', name: 'Green Tea', teaType: 'Green' }] }) }))
 import { AddSupplierModal } from './components/AddSupplierModal'
-const supplier = { _id: 'supplier', name: 'Original', contactPerson: 'Contact', phone: '+923001234567', alternatePhone: '', email: 'a@b.com', city: 'City', address: 'Street', notes: 'Retain notes', regions: ['region'], products: ['product'], productOfferings: ['Special Blend'], status: 'active' as const, revision: 2 }
+const supplier = { _id: 'supplier', name: 'Original', contactPerson: 'Contact', phone: '+923001234567', alternatePhone: '', email: 'a@b.com', country: 'Pakistan', city: 'City', address: 'Street', notes: 'Retain notes', regions: ['region'], products: ['product'], productOfferings: ['Special Blend'], status: 'active' as const, revision: 2 }
 function nodes(node: ReactNode): ReactElement<Record<string, any>>[] { if (Array.isArray(node)) return node.flatMap(nodes); return isValidElement<Record<string, any>>(node) ? [node, ...nodes(node.props.children)] : [] }
 function render(editing = true) { fixture.cursor = 0; fixture.refCursor = 0; return nodes(AddSupplierModal({ supplier: editing ? supplier : undefined, onClose: fixture.closed, onSave: fixture.saved, onViewExisting: fixture.viewed })) }
 const submit = async () => render().find(node => node.type === 'form')!.props.onSubmit({ preventDefault: vi.fn() })
@@ -53,7 +53,7 @@ describe('supplier form event behavior (offline)', () => {
     expect(body.props.className).toBe('supplier-form-body')
     expect(footer.type).toBe('footer')
     const bodyNodes = nodes(body)
-    expect(bodyNodes.filter(node => ['input', 'textarea', 'select'].includes(node.type as string))).toHaveLength(14)
+    expect(bodyNodes.filter(node => ['input', 'textarea', 'select'].includes(node.type as string))).toHaveLength(15)
     expect(bodyNodes.some(node => node.type === 'textarea' && node.props.maxLength === 2000)).toBe(true)
     expect(bodyNodes.some(node => node.type === 'select' && node.props.value === 'active')).toBe(true)
     expect(bodyNodes.some(node => node.type === 'footer')).toBe(false)

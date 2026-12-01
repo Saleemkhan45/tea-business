@@ -6,7 +6,7 @@ import { useAuthStore } from '../auth/auth.store'
 export const supplierSchema = z.object({
   createdAt: z.string().optional(), updatedAt: z.string().optional(),
   _id: z.string(), name: z.string(), phone: z.string().default(''), alternatePhone: z.string().default(''),
-  contactPerson: z.string().default(''), email: z.string().default(''), city: z.string().default(''),
+  contactPerson: z.string().default(''), email: z.string().default(''), country: z.string().default(''), city: z.string().default(''),
   address: z.string().default(''), notes: z.string().default(''), status: z.enum(['active', 'inactive']),
   regions: z.array(z.string()).default([]), products: z.array(z.string()).default([]), productOfferings: z.array(z.string()).default([]), revision: z.number().default(0),
 })

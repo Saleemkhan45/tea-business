@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const fixture = vi.hoisted(() => ({ fetch: vi.fn() }))
 vi.mock('../auth/auth.api', () => ({ API_BASE_URL: '/api/v1', authenticatedFetch: fixture.fetch }))
 import { saveSupplier, supplierRequest, reconcileSupplier } from './supplier.api'
-const supplier = { _id: 'supplier', name: 'Original', contactPerson: '', phone: '', alternatePhone: '', email: '', city: '', address: '', notes: '', status: 'active' as const, regions: [], products: [], productOfferings: [], revision: 3 }
+const supplier = { _id: 'supplier', name: 'Original', contactPerson: '', phone: '', alternatePhone: '', email: '', country: '', city: '', address: '', notes: '', status: 'active' as const, regions: [], products: [], productOfferings: [], revision: 3 }
 beforeEach(() => vi.resetAllMocks())
 describe('supplier authenticated API (offline)', () => {
   it('posts profile creation and parses the saved record', async () => {

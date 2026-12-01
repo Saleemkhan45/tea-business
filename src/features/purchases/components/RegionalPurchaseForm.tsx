@@ -8,15 +8,22 @@ import { useAuthStore } from '../../auth/auth.store'
 import { RegionSelector } from '../../regions/components/RegionSelector'
 import { useProducts, useRegions, useRegionalInventory } from '../../regions/regionalInventory.api'
 import { purchaseRequest, useInvalidatePurchases, usePurchaseOptions, writePurchase } from '../purchase.api'
+import { saveCatalogProduct } from '../../regions/catalogProduct.api'
 import { purchaseFormSchema, purchasePreview } from '../purchaseForm'
 import type { PurchaseWriteInput } from '../types/purchaseApi'
 import { useUnsavedEntryGuard } from '../../../components/shared/useUnsavedEntryGuard'
+// The form opens from Purchases and from Suppliers, so it loads its own styles.
+import '../../sales/sales.css'
+import '../../regions/regions.css'
+import '../../customers/customers.css'
+import '../purchases.css'
 
 export function RegionalPurchaseForm({ onClose, onSaved, initialSupplierId = '' }: { onClose: () => void; onSaved: () => void; initialSupplierId?: string }) {
   const [form, setForm] = useState({ supplier: initialSupplierId, item: '', receivingRegion: '', businessDate: getPakistanBusinessDate(), quantity: '', unitCost: '', tax: '0', shipping: '0', discount: '0', amountPaid: '0', method: 'cash' as 'cash' | 'bank_transfer' | 'cheque', status: 'received' as PurchaseWriteInput['status'], reference: '', notes: '' })
   const [error, setError] = useState('')
   const [review, setReview] = useState<PurchaseWriteInput | null>(null)
   const [supplierName, setSupplierName] = useState('')
+  const [newProduct, setNewProduct] = useState({ name: '', teaType: 'Green Tea' })
   const frozen = useRef<PurchaseWriteInput | null>(null)
   const guard = useRef(false)
   const dialog = useRef<HTMLElement>(null)
@@ -26,9 +33,20 @@ export function RegionalPurchaseForm({ onClose, onSaved, initialSupplierId = '' 
   const save = useMutation({ mutationFn: (request: PurchaseWriteInput) => writePurchase('', request), retry: false, onSuccess: async () => { await invalidate(); onSaved() } })
   const initialValues = useRef(form)
   const confirmLeave = useUnsavedEntryGuard(JSON.stringify(form) !== JSON.stringify(initialValues.current) || Boolean(supplierName), save.isPending, save.isError && Boolean(frozen.current))
+  // Type a product you have not bought before; it is added to the catalog and selected.
+  const addProduct = useMutation({
+    mutationFn: () => saveCatalogProduct({ name: newProduct.name.trim().replace(/\s+/g, ' '), teaType: newProduct.teaType, idempotencyKey: crypto.randomUUID() }),
+    retry: false,
+    onSuccess: async product => { setNewProduct(current => ({ ...current, name: '' })); await catalog.refetch(); setForm(current => ({ ...current, item: product._id })); setError('') },
+  })
   const addSupplier = useMutation({ mutationFn: () => purchaseRequest('/suppliers', { name: supplierName }), retry: false, onSuccess: async () => { setSupplierName(''); await suppliers.refetch() } })
   const close = () => { if (!save.isPending && !dialog.current?.querySelector('.select-menu.is-open') && confirmLeave()) onClose() }
   useCloseOnEscape(close)
+  // With a single active region there is nothing to choose: preselect it.
+  useEffect(() => {
+    const active = (regions.data ?? []).filter(region => region.status === 'active')
+    if (active.length === 1 && !form.receivingRegion) setForm(current => ({ ...current, receivingRegion: active[0]._id }))
+  }, [regions.data, form.receivingRegion])
   useEffect(() => {
     const overflow = document.body.style.overflow, focus = document.activeElement
     document.body.style.overflow = 'hidden'; dialog.current?.querySelector('input')?.focus()
@@ -77,6 +95,7 @@ export function RegionalPurchaseForm({ onClose, onSaved, initialSupplierId = '' 
           <label>Purchase Date *<input type="date" value={form.businessDate} onChange={event => update('businessDate', event.target.value)} /></label>
           <RegionSelector label="Receiving Region" placeholder="Select receiving region" description="Stock increases here only after confirmed receipt." value={form.receivingRegion} regions={regions} onChange={value => setForm(current => ({ ...current, receivingRegion: value, item: '' }))} />
           <div className="regional-sale-field"><span>Tea Product *</span><SelectMenu value={form.item} options={[{ value: '', label: 'Select product' }, ...items.map(row => ({ value: row.itemId, label: `${row.name} · ${row.teaType} · ${row.availableKg === undefined ? 'new in this region' : `${row.availableKg} kg in stock`}` }))]} onChange={value => update('item', value)} ariaLabel="Receiving product" searchable inline disabled={!form.receivingRegion || catalog.isPending || catalog.isError} />{stock.isError && <Button type="button" onClick={() => void stock.refetch()}>Retry products</Button>}{form.receivingRegion && !stock.isPending && items.length === 0 && <a href={`/regions?region=${form.receivingRegion}`}>Assign a catalog product to this region</a>}</div>
+          <div className="regional-supplier-create regional-product-create"><label>New product name<input maxLength={160} placeholder="e.g. Kenya Black Tea" value={newProduct.name} onChange={event => setNewProduct(current => ({ ...current, name: event.target.value }))} /></label><label>Tea type<select value={newProduct.teaType} onChange={event => setNewProduct(current => ({ ...current, teaType: event.target.value }))}><option>Green Tea</option><option>Black Tea</option><option>Jasmine Tea</option><option>Herbal Blend</option></select></label><Button type="button" disabled={!newProduct.name.trim() || addProduct.isPending} onClick={() => addProduct.mutate()}>{addProduct.isPending ? 'Adding…' : 'Add product'}</Button>{addProduct.isError && <small role="alert">{addProduct.error.message}</small>}</div>
           <label>Purchased Quantity (kg) *<input type="number" min="0.001" step="0.001" value={form.quantity} onChange={event => update('quantity', event.target.value)} /></label>
           <label>Purchase Unit Cost (PKR) *<input type="number" min="0" step="1" value={form.unitCost} onChange={event => update('unitCost', event.target.value)} /></label>
           {(['tax', 'shipping', 'discount'] as const).map(field => <label key={field}>{field === 'tax' ? 'Tax' : field === 'shipping' ? 'Shipping' : 'Discount'} (PKR)<input type="number" min="0" step="1" value={form[field]} onChange={event => update(field, event.target.value)} /></label>)}
