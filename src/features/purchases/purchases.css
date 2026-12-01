@@ -1250,3 +1250,47 @@ html[data-theme='dark'] .purchase-detail-totals .is-grand-total{background:#1421
 .purchase-number-field small{margin-left:auto;color:#8c99aa;font-size:9px;font-weight:600}
 html[data-theme='dark'] .purchase-number-field{color:#aebbd0;background:#142135;border-color:var(--dark-border-strong)}
 html[data-theme='dark'] .purchase-number-field strong{color:var(--dark-text)}
+
+/* Purchase form (modern layout) */
+.purchase-modal { width: min(100%, 720px); }
+.purchase-form { display: grid; gap: 14px; margin: 0; padding: 18px 21px 6px; border: 0; min-width: 0; }
+.purchase-section { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.purchase-section h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; color: var(--ink); font: 700 15px Manrope, sans-serif; }
+.purchase-section h3 span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--blue); background: color-mix(in srgb, var(--blue) 11%, transparent); }
+.purchase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.purchase-field { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-size: 13px; font-weight: 600; }
+.purchase-field-wide, .purchase-row-3 { grid-column: 1 / -1; }
+.purchase-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.purchase-field input, .purchase-field select, .purchase-field textarea, .purchase-inline-add input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; font-weight: 400; }
+.purchase-field textarea { padding: 10px 12px; min-height: 64px; resize: vertical; }
+.purchase-field input:focus-visible, .purchase-field select:focus-visible, .purchase-field textarea:focus-visible, .purchase-inline-add input:focus-visible { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 15%, transparent); }
+.purchase-field input[readonly] { background: color-mix(in srgb, var(--line) 30%, var(--panel)); color: var(--muted); }
+.purchase-field .select-menu-trigger { width: 100%; min-height: 44px; }
+.purchase-field .regional-sale-field, .purchase-field .region-selector { gap: 6px; }
+.purchase-hint { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.purchase-link { display: inline-flex; align-items: center; gap: 4px; justify-self: start; padding: 2px 0; border: 0; background: transparent; color: var(--blue); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.purchase-inline-add { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; }
+.purchase-segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.purchase-segmented button { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.purchase-segmented button strong { font-size: 14px; }
+.purchase-segmented button small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.purchase-segmented button.is-active { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 8%, var(--panel)); box-shadow: 0 0 0 1px var(--blue) inset; }
+.purchase-summary { position: sticky; bottom: 0; display: grid; gap: 8px; margin: 8px 21px 0; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--blue) 30%, var(--line)); border-radius: 14px; background: color-mix(in srgb, var(--blue) 5%, var(--panel)); }
+.purchase-summary dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.purchase-summary dt { color: var(--muted); font-size: 12px; }
+.purchase-summary dd { margin: 3px 0 0; color: var(--ink); font-size: 15px; font-weight: 700; }
+.purchase-summary .purchase-total dd { color: var(--blue); font-size: 19px; }
+.purchase-review-note { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.5; }
+.purchase-summary .customer-form-error { margin: 0; padding: 0; }
+@media (max-width: 640px) {
+  .purchase-form { padding: 14px 14px 4px; }
+  .purchase-grid { grid-template-columns: 1fr; }
+  .purchase-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .purchase-segmented { grid-template-columns: 1fr; }
+  .purchase-summary { margin: 8px 14px 0; padding: 10px 12px; gap: 6px; }
+  .purchase-summary dl { grid-template-columns: 1fr 1fr; gap: 6px; }
+  /* Keep the strip small on phones so it never hides the fields being typed into */
+  .purchase-summary dl > div:nth-child(1), .purchase-summary dl > div:nth-child(2) { display: none; }
+  .purchase-summary dd { font-size: 14px; }
+  .purchase-summary .purchase-total dd { font-size: 17px; }
+}

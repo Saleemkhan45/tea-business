@@ -2,7 +2,7 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 const state = vi.hoisted(() => ({ values: [] as unknown[], cursor: 0 }))
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useMemo: (fn: () => unknown) => fn(), useState: (initial: unknown) => { const i = state.cursor++; if (!(i in state.values)) state.values[i] = initial; return [state.values[i], (value: unknown) => { state.values[i] = value }] } }))
-vi.mock('../regions/regionalInventory.api', async original => ({ ...await original<typeof import('../regions/regionalInventory.api')>(), useRegionalInventory: () => ({ data: [], isPending: false, isError: false }), useRegions: () => ({ data: [{ _id: 'r1', name: 'Islamabad', status: 'active' }, { _id: 'r2', name: 'Inactive', status: 'inactive' }] }) }))
+vi.mock('../regions/regionalInventory.api', async original => ({ ...await original<typeof import('../regions/regionalInventory.api')>(), useRegionalInventory: () => ({ data: [], isPending: false, isError: false }), useProducts: () => ({ data: [], isPending: false, isError: false }), useRegions: () => ({ data: [{ _id: 'r1', name: 'Islamabad', status: 'active' }, { _id: 'r2', name: 'Inactive', status: 'inactive' }] }) }))
 import { InventoryPage } from '../../pages/InventoryPage'
 import { RegionSelector } from '../regions/components/RegionSelector'
 import { SelectMenu } from '../../components/shared/SelectMenu'
