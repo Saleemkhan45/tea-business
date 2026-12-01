@@ -210,8 +210,7 @@ export function calculateCustomerPurchaseAmountPkr(quantityKg: number, ratePerKg
 
   const quantityGrams = Math.round(quantityKg * 1000)
   const amountInThousandths = quantityGrams * ratePerKgPkr
-  if (!Number.isSafeInteger(amountInThousandths) || amountInThousandths % 1000 !== 0) {
-    throw new RangeError('Quantity and rate must produce a whole PKR amount.')
-  }
-  return amountInThousandths / 1000
+  if (!Number.isSafeInteger(amountInThousandths)) throw new RangeError('Quantity and rate are too large.')
+  // Paisa round to the nearest whole rupee, matching the server.
+  return Math.round(amountInThousandths / 1000)
 }

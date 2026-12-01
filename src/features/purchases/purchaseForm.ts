@@ -13,6 +13,6 @@ export const purchaseFormSchema = z.object({
 })
 export function purchasePreview(input: Pick<PurchaseWriteInput, 'quantityKg' | 'unitCost' | 'taxAmount' | 'shippingAmount' | 'discountAmount'>) {
   const subtotal = Math.round(input.quantityKg * 1000) * input.unitCost
-  const total = subtotal / 1000 + (input.taxAmount ?? 0) + (input.shippingAmount ?? 0) - (input.discountAmount ?? 0)
-  return Number.isSafeInteger(subtotal) && subtotal % 1000 === 0 && Number.isSafeInteger(total) && total >= 0 ? total : undefined
+  const total = Math.round(subtotal / 1000) + (input.taxAmount ?? 0) + (input.shippingAmount ?? 0) - (input.discountAmount ?? 0)
+  return Number.isSafeInteger(subtotal) && Number.isSafeInteger(total) && total >= 0 ? total : undefined
 }

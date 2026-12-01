@@ -62,12 +62,13 @@ export function validateSaleForm(form: SaleFormValues, previousCustomerId?: stri
     errors.quantity = 'Enter a positive quantity with up to three decimal places.'
   }
   if (!form.unitPrice.trim() || !Number.isSafeInteger(unitPrice) || unitPrice < 0) errors.unitPrice = 'Enter a non-negative whole PKR price.'
-  if (!errors.quantity && !errors.unitPrice && (!Number.isSafeInteger(grams * unitPrice) || (grams * unitPrice) % 1000 !== 0)) {
-    errors.unitPrice = 'Quantity and price must produce a whole PKR total.'
+  if (!errors.quantity && !errors.unitPrice && !Number.isSafeInteger(grams * unitPrice)) {
+    errors.unitPrice = 'Quantity and price are too large.'
   }
   if (form.customerName.trim().length > 160) errors.customerName = 'Customer name must be at most 160 characters.'
   if (form.notes.trim().length > 500) errors.notes = 'Notes must be at most 500 characters.'
-  const totalPkr = grams * unitPrice / 1000
+  // Matches the server: paisa round to the nearest whole rupee.
+  const totalPkr = Math.round(grams * unitPrice / 1000)
   const amountPaid = form.paymentMethod === 'credit' ? Number(form.amountPaid) : totalPkr
   if (!Number.isSafeInteger(amountPaid) || amountPaid < 0 || amountPaid > totalPkr) errors.amountPaid = 'Received amount must be a whole PKR value between zero and the sale total.'
   if (Object.keys(errors).length || !form.teaType) return { errors }

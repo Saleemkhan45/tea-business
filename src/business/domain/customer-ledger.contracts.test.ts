@@ -200,7 +200,9 @@ describe('customer ledger API request contracts', () => {
   it('calculates the authoritative whole-PKR purchase amount', () => {
     expect(calculateCustomerPurchaseAmountPkr(100, 1000)).toBe(100000)
     expect(calculateCustomerPurchaseAmountPkr(1.001, 1000)).toBe(1001)
-    expect(() => calculateCustomerPurchaseAmountPkr(0.5, 999)).toThrow('whole PKR')
+    // Small quantities round paisa to the nearest rupee: 0.5 kg x 999 = 499.50 -> 500
+    expect(calculateCustomerPurchaseAmountPkr(0.5, 999)).toBe(500)
+    expect(calculateCustomerPurchaseAmountPkr(0.25, 1550)).toBe(388)
   })
 })
 

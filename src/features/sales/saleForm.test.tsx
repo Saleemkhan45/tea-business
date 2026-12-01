@@ -75,7 +75,8 @@ describe('Sales form and server presentation', () => {
     expect(validateSaleForm({ ...form, stockLocationId: 'main' }).errors?.stockLocationId).toBeDefined()
     expect(validateSaleForm({ ...form, quantity: '0.0001' }).errors?.quantity).toBeDefined()
     expect(validateSaleForm({ ...form, unitPrice: '500.5' }).errors?.unitPrice).toBeDefined()
-    expect(validateSaleForm({ ...form, quantity: '0.001', unitPrice: '500' }).errors?.unitPrice).toBeDefined()
+    // Small quantities are allowed; the total rounds to the nearest rupee (0.001 kg x 500 = 0.50 -> 1)
+    expect(validateSaleForm({ ...form, quantity: '0.001', unitPrice: '500', amountPaid: '1' }).errors?.unitPrice).toBeUndefined()
     expect(validateSaleForm({ ...form, quantity: '0.002', unitPrice: '500' }).input).toMatchObject({ quantityKg: 0.002 })
   })
 
