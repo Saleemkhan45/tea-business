@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Banknote, Boxes, CalendarDays, PackagePlus, Plus, Truck, X } from 'lucide-react'
-import { Button, SelectMenu, useCloseOnEscape } from '../../../components/shared'
+import { Banknote, Boxes, CalendarDays, Check, MapPin, PackagePlus, Plus, Truck, X } from 'lucide-react'
+import { Button, useCloseOnEscape } from '../../../components/shared'
 import { formatPKR } from '../../../business/utils/formatters'
 import { getPakistanBusinessDate } from '../../../business/utils/date'
 import { useAuthStore } from '../../auth/auth.store'
-import { RegionSelector } from '../../regions/components/RegionSelector'
 import { useProducts, useRegions, useRegionalInventory } from '../../regions/regionalInventory.api'
 import { purchaseRequest, useInvalidatePurchases, usePurchaseOptions, writePurchase } from '../purchase.api'
 import { saveCatalogProduct } from '../../regions/catalogProduct.api'
@@ -18,14 +17,13 @@ import '../../regions/regions.css'
 import '../../customers/customers.css'
 import '../purchases.css'
 
-const TEA_TYPES = ['Green Tea', 'Black Tea', 'Jasmine Tea', 'Herbal Blend'] as const
 const PLACEHOLDER_ITEM = '000000000000000000000000' // validated shape only; replaced by the created product's id
 const normalizeName = (value: string) => value.trim().replace(/\s+/g, ' ')
 
-type NewProduct = { name: string; teaType: string; key: string }
+type NewProduct = { name: string; key: string }
 
 export function RegionalPurchaseForm({ onClose, onSaved, initialSupplierId = '' }: { onClose: () => void; onSaved: () => void; initialSupplierId?: string }) {
-  const [form, setForm] = useState({ supplier: initialSupplierId, item: '', productName: '', teaType: 'Green Tea', receivingRegion: '', businessDate: getPakistanBusinessDate(), quantity: '', unitCost: '', tax: '0', shipping: '0', discount: '0', amountPaid: '0', method: 'cash' as 'cash' | 'bank_transfer' | 'cheque', status: 'received' as PurchaseWriteInput['status'], reference: '', notes: '' })
+  const [form, setForm] = useState({ supplier: initialSupplierId, item: '', productName: '', receivingRegion: '', businessDate: getPakistanBusinessDate(), quantity: '', unitCost: '', tax: '0', shipping: '0', discount: '0', amountPaid: '0', method: 'cash' as 'cash' | 'bank_transfer' | 'cheque', status: 'received' as PurchaseWriteInput['status'], reference: '', notes: '' })
   const [error, setError] = useState('')
   const [review, setReview] = useState<PurchaseWriteInput | null>(null)
   const [supplierName, setSupplierName] = useState('')
@@ -44,7 +42,7 @@ export function RegionalPurchaseForm({ onClose, onSaved, initialSupplierId = '' 
       let payload = request
       const pending = newProductRef.current
       if (pending && (!payload.item || payload.item === PLACEHOLDER_ITEM)) {
-        const product = await saveCatalogProduct({ name: pending.name, teaType: pending.teaType, idempotencyKey: pending.key })
+        const product = await saveCatalogProduct({ name: pending.name, idempotencyKey: pending.key })
         payload = { ...payload, item: product._id }
         frozen.current = payload
         newProductRef.current = null
@@ -71,6 +69,7 @@ export function RegionalPurchaseForm({ onClose, onSaved, initialSupplierId = '' 
   }, [])
 
   const products = (catalog.data ?? []).filter(product => product.status === 'active')
+  const activeRegions = (regions.data ?? []).filter(region => region.status === 'active')
   const matched = form.item ? products.find(product => product._id === form.item) : products.find(product => normalizeName(product.name).toLowerCase() === normalizeName(form.productName).toLowerCase())
   const itemId = form.item || matched?._id || ''
   const isNewProduct = !itemId && Boolean(normalizeName(form.productName ?? ''))
@@ -98,7 +97,7 @@ export function RegionalPurchaseForm({ onClose, onSaved, initialSupplierId = '' 
       if (!form.receivingRegion) { setError('Choose the region that receives this stock.'); return }
       if (!result.success || !form.quantity.trim() || !form.unitCost.trim() || total === undefined) { setError('Enter a positive quantity in kg (up to 3 decimals) and whole-rupee prices.'); return }
       if (!Number.isSafeInteger(amountPaid) || amountPaid < 0 || amountPaid > total) { setError('Payment must be a whole amount between 0 and the total.'); return }
-      newProductRef.current = isNewProduct ? { name: normalizeName(form.productName), teaType: form.teaType, key: crypto.randomUUID() } : null
+      newProductRef.current = isNewProduct ? { name: normalizeName(form.productName), key: crypto.randomUUID() } : null
       const key = crypto.randomUUID()
       setReview({ ...result.data, idempotencyKey: key, ...(amountPaid ? { payment: { amountPkr: amountPaid, method: form.method, businessDate: form.businessDate, idempotencyKey: `${key}:payment` } } : {}) })
       return
@@ -124,22 +123,26 @@ export function RegionalPurchaseForm({ onClose, onSaved, initialSupplierId = '' 
       <form onSubmit={submit} noValidate>
         <fieldset className="purchase-form" disabled={locked}>
           <Section icon={<Truck size={16} />} title="Supplier & date">
-            <div className="purchase-field purchase-field-wide"><span>Supplier *</span><SelectMenu value={form.supplier} options={[{ value: '', label: 'Select supplier' }, ...(suppliers.data ?? []).map(row => ({ value: row._id, label: row.name }))]} onChange={value => update('supplier', value)} ariaLabel="Purchase supplier" searchable inline />
+            <div className="purchase-field purchase-field-wide"><span>Supplier *</span><select aria-label="Purchase supplier" value={form.supplier} onChange={event => update('supplier', event.target.value)}><option value="">{suppliers.isPending ? 'Loading suppliers…' : 'Select supplier'}</option>{(suppliers.data ?? []).map(row => <option key={row._id} value={row._id}>{row.name}</option>)}</select>
               {suppliers.isError && <small role="alert">Suppliers unavailable. <button type="button" className="purchase-link" onClick={() => void suppliers.refetch()}>Retry</button></small>}
               {!addingSupplier ? <button type="button" className="purchase-link" onClick={() => setAddingSupplier(true)}><Plus size={14} /> New supplier</button>
                 : <div className="purchase-inline-add"><input aria-label="New supplier name" placeholder="Supplier name" maxLength={160} value={supplierName} onChange={event => setSupplierName(event.target.value)} /><Button type="button" disabled={!supplierName.trim() || addSupplier.isPending} onClick={() => addSupplier.mutate()}>Add</Button><Button type="button" onClick={() => { setAddingSupplier(false); setSupplierName('') }}>Cancel</Button>{addSupplier.isError && <small role="alert">{addSupplier.error.message}</small>}</div>}
             </div>
             <label className="purchase-field"><span>Purchase date *</span><input type="date" value={form.businessDate} max={getPakistanBusinessDate()} onChange={event => update('businessDate', event.target.value)} /></label>
-            <div className="purchase-field"><RegionSelector label="Receiving region" placeholder="Select region" description="" value={form.receivingRegion} regions={regions} onChange={value => setForm(current => ({ ...current, receivingRegion: value }))} /></div>
+            <div className="purchase-field purchase-field-wide"><span id={`${listId}-region`}>Receiving region *</span>
+              {regions.isPending ? <small className="purchase-hint">Loading regions…</small> : regions.isError ? <small role="alert">Regions unavailable. <button type="button" className="purchase-link" onClick={() => void regions.refetch()}>Retry</button></small>
+                : activeRegions.length === 0 ? <small className="purchase-hint">Add a region in Regions first.</small>
+                  : <div className="purchase-region-options" role="radiogroup" aria-labelledby={`${listId}-region`}>{activeRegions.map(region => <button key={region._id} type="button" role="radio" aria-checked={form.receivingRegion === region._id} className={form.receivingRegion === region._id ? 'is-active' : ''} onClick={() => update('receivingRegion', region._id)}><MapPin size={14} aria-hidden="true" /><span>{region.name}</span>{form.receivingRegion === region._id && <Check size={14} aria-hidden="true" />}</button>)}</div>}
+              <small className="purchase-hint">Stock is added to this region when the purchase is received.</small>
+            </div>
           </Section>
 
           <Section icon={<Boxes size={16} />} title="Product">
             <label className="purchase-field purchase-field-wide"><span>Product name *</span>
-              <input list={`${listId}-products`} autoComplete="off" maxLength={160} placeholder="Type the product name, e.g. Kenya Black Tea" value={form.productName ?? matched?.name ?? ''} onChange={event => updateProductName(event.target.value)} />
-              <datalist id={`${listId}-products`}>{products.map(product => <option key={product._id} value={product.name}>{product.teaType}</option>)}</datalist>
+              <input list={`${listId}-products`} autoComplete="off" maxLength={160} placeholder="e.g. Herbal Tea, Palandu Tea" value={form.productName ?? matched?.name ?? ''} onChange={event => updateProductName(event.target.value)} />
+              <datalist id={`${listId}-products`}>{products.map(product => <option key={product._id} value={product.name} />)}</datalist>
               <small className="purchase-hint">{itemId ? <>Existing product{regionStockKg !== undefined ? ` · ${regionStockKg.toLocaleString('en-PK')} kg in stock here` : ' · new in this region'}</> : isNewProduct ? <><PackagePlus size={13} /> New product. It will be added to your catalog when you save.</> : 'Start typing to see your products.'}</small>
             </label>
-            {isNewProduct && <label className="purchase-field"><span>Tea type</span><select value={form.teaType} onChange={event => update('teaType', event.target.value)}>{TEA_TYPES.map(type => <option key={type}>{type}</option>)}</select></label>}
           </Section>
 
           <Section icon={<Banknote size={16} />} title="Quantity & cost">
