@@ -111,7 +111,7 @@ export function RegionalPurchaseForm({ onClose, onSaved, initialSupplierId = '' 
   const locked = save.isPending || Boolean(review)
   const supplierLabel = (suppliers.data ?? []).find(row => row._id === form.supplier)?.name
   return <div className="customer-modal-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && close()}>
-    <section ref={dialog} className="customer-modal customer-add-modal purchase-modal" role="dialog" aria-modal="true" aria-labelledby="regional-purchase-title" aria-busy={save.isPending} onKeyDown={event => {
+    <section ref={dialog} className="customer-modal customer-add-modal purchase-v2-modal" role="dialog" aria-modal="true" aria-labelledby="regional-purchase-title" aria-busy={save.isPending} onKeyDown={event => {
       if (event.key !== 'Tab') return
       const controls = dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled)')
       if (!controls?.length) return

@@ -75,7 +75,7 @@ export function PurchasesPage({ historyOnly = false }: { historyOnly?: boolean }
     </div>
 
     <section className="purchase-toolbar" aria-label="Filter purchases">
-      <label className="purchase-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search purchases</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search supplier, product or invoice" /></label>
+      <label className="purchase-v2-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search purchases</span><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search supplier, product or invoice" /></label>
       <label className="purchase-filter"><span>Region</span><select value={region} onChange={event => setRegion(event.target.value)} aria-label="Receiving region"><option value="">All regions</option>{(regions.data ?? []).map(row => <option key={row._id} value={row._id}>{row.name}</option>)}</select></label>
       <label className="purchase-filter"><span>From</span><input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
       <label className="purchase-filter"><span>To</span><input type="date" min={from || undefined} value={to} onChange={event => setTo(event.target.value)} /></label>
