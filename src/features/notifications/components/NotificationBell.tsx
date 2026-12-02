@@ -1,4 +1,4 @@
-import { Bell, Check, CheckCheck, CircleAlert, ExternalLink, HandCoins, KeyRound, Mail, MessageCircle, PackagePlus, PackageX, Receipt, RefreshCw, ShoppingCart, TrendingUp, Truck } from 'lucide-react'
+import { ArrowLeft, Bell, Check, CheckCheck, Clock, CircleAlert, ExternalLink, HandCoins, KeyRound, Mail, MessageCircle, PackagePlus, PackageX, Receipt, RefreshCw, ShoppingCart, TrendingUp, Truck } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../../constants/routes'
@@ -65,6 +65,7 @@ function getIcon(type: NotificationType) {
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<NotificationTab>('all')
+  const [selected, setSelected] = useState<AppNotification | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const { hasNewNotification } = useNotificationSocket()
   const unreadCountQuery = useUnreadCount()
@@ -73,6 +74,10 @@ export function NotificationBell() {
   const markAllRead = useMarkAllNotificationsRead()
   const unreadCount = unreadCountQuery.data?.count ?? 0
   const badge = unreadCount > 9 ? '9+' : String(unreadCount)
+  function openNotification(notification: AppNotification) {
+    setSelected(notification)
+    if (!notification.read) markRead.mutate(notification.id)
+  }
   const grouped = useMemo(() => groupNotifications(notificationsQuery.data?.data ?? []), [notificationsQuery.data?.data])
 
   useEffect(() => {
@@ -83,7 +88,9 @@ export function NotificationBell() {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key !== 'Escape') return
+      // Escape steps back from a message to the list first, then closes the menu.
+      setSelected(current => { if (!current) setOpen(false); return null })
     }
 
     document.addEventListener('pointerdown', handlePointerDown)
@@ -103,14 +110,18 @@ export function NotificationBell() {
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-controls="notification-panel"
-      onClick={() => setOpen(current => !current)}
+      onClick={() => { setSelected(null); setOpen(current => !current) }}
     >
       <Bell size={18} />
       <span className="sr-only">Notifications</span>
       {unreadCount > 0 && <span className="notification-badge" aria-hidden="true">{badge}</span>}
     </button>
 
-    {open && <section id="notification-panel" className="notification-panel" role="dialog" aria-label="Notifications">
+    {open && selected && <section id="notification-panel" className="notification-panel notification-detail-panel" role="dialog" aria-label="Notification details">
+      <NotificationDetail notification={selected} onBack={() => setSelected(null)} onClose={() => { setSelected(null); setOpen(false) }} />
+    </section>}
+
+    {open && !selected && <section id="notification-panel" className="notification-panel" role="dialog" aria-label="Notifications">
       <div className="notification-panel-heading">
         <div>
           <strong>Notifications</strong>
@@ -137,6 +148,7 @@ export function NotificationBell() {
             key={notification.id}
             notification={notification}
             onClose={() => setOpen(false)}
+            onOpen={() => openNotification(notification)}
             onMarkRead={() => markRead.mutate(notification.id)}
             markingRead={markRead.isPending}
           />)}
@@ -154,20 +166,31 @@ function NotificationPanelState({ icon, title, action }: { icon: ReactNode; titl
   return <div className="notification-panel-state">{icon}<span>{title}</span>{action}</div>
 }
 
-function NotificationRow({ notification, onClose, onMarkRead, markingRead }: { notification: AppNotification; onClose: () => void; onMarkRead: () => void; markingRead: boolean }) {
+function NotificationRow({ notification, onClose, onOpen, onMarkRead, markingRead }: { notification: AppNotification; onClose: () => void; onOpen: () => void; onMarkRead: () => void; markingRead: boolean }) {
   return <article className={`notification-row severity-${notification.severity} ${notification.read ? 'is-read' : 'is-unread'}`}>
     <span className="notification-row-icon" aria-hidden="true">{getIcon(notification.type)}</span>
     <div className="notification-row-body">
-      <div className="notification-row-title">
-        <strong>{notification.title}</strong>
-        {!notification.read && <span className="unread-dot" aria-label="Unread notification" />}
-      </div>
-      <p>{notification.message}</p>
-      <div className="notification-row-meta">
-        <span>{TYPE_LABELS[notification.type]}</span>
-        <time dateTime={notification.createdAt}>{formatRelativeTime(notification.createdAt)}</time>
-      </div>
+      <button type="button" className="notification-row-open" onClick={onOpen} aria-label={`Open notification: ${notification.title}`}>
+        <span className="notification-row-title">
+          <strong>{notification.title}</strong>
+          {!notification.read && <span className="unread-dot" aria-hidden="true" />}
+        </span>
+        <span className="notification-row-message">{notification.message}</span>
+        <span className="notification-row-meta">
+          <span>{TYPE_LABELS[notification.type]}</span>
+          <time dateTime={notification.createdAt}>{formatRelativeTime(notification.createdAt)}</time>
+        </span>
+      </button>
       <div className="notification-row-actions">
+        <NotificationLinks notification={notification} onClose={onClose} />
+        {!notification.read && <button type="button" disabled={markingRead} onClick={onMarkRead}><Check size={13} /> Mark read</button>}
+      </div>
+    </div>
+  </article>
+}
+
+function NotificationLinks({ notification, onClose }: { notification: AppNotification; onClose: () => void }) {
+  return <>
         {notification.type === 'KHATA_COLLECTION' && <Link to={`/customers/${notification.entityId}`} onClick={onClose}>View customer / Receive payment</Link>}
         {notification.type === 'LOW_STOCK' && <Link to={`${ROUTES.purchases}?restock=${notification.entityId}`} onClick={onClose}><PackagePlus size={13} /> Restock</Link>}
         {notification.type === 'NO_PAYMENT_TODAY' && <>
@@ -179,8 +202,56 @@ function NotificationRow({ notification, onClose, onMarkRead, markingRead }: { n
         {notification.type === 'SUPPLIER_ADDED' && <Link to={ROUTES.suppliers} onClick={onClose}><Truck size={13} /> View suppliers</Link>}
         {notification.type === 'KHATA_RECEIVED' && <Link to={`${ROUTES.customers}/${notification.entityId}`} onClick={onClose}><HandCoins size={13} /> View khata</Link>}
         {(notification.type === 'PASSWORD_CHANGED' || notification.type === 'EMAIL_CHANGED') && <Link to={`${ROUTES.settings}#security`} onClick={onClose}><KeyRound size={13} /> Review security</Link>}
-        {!notification.read && <button type="button" disabled={markingRead} onClick={onMarkRead}><Check size={13} /> Mark read</button>}
+  </>
+}
+
+const FULL_TIME = new Intl.DateTimeFormat('en-PK', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Karachi' })
+const SEVERITY_LABEL: Record<AppNotification['severity'], string> = { info: 'Information', success: 'Good news', warning: 'Needs attention', danger: 'Urgent' }
+const kgText = (value?: number) => value === undefined ? undefined : `${Number(value).toLocaleString('en-PK', { maximumFractionDigits: 3 })} kg`
+const pkrText = (value?: number) => value === undefined ? undefined : `PKR ${Number(value).toLocaleString('en-PK')}`
+
+// Everything stored with a notification, in plain words; empty fields are skipped.
+function notificationFacts(notification: AppNotification): Array<[string, string]> {
+  const meta = notification.meta ?? {}
+  const amountLabel = notification.type === 'KHATA_RECEIVED' ? 'Amount received' : notification.type === 'PURCHASE_ADDED' ? 'Purchase total' : 'Amount'
+  const rows: Array<[string, string | undefined]> = [
+    ['Customer', meta.customerName],
+    ['Phone', meta.phone],
+    ['Supplier', meta.supplierName],
+    ['Product', meta.itemName],
+    ['Quantity', kgText(meta.quantityKg)],
+    [amountLabel, pkrText(meta.totalAmount)],
+    ['Stock left', kgText(meta.stockKg)],
+    ['Alert level', kgText(meta.thresholdKg)],
+    ['Khata due', pkrText(meta.balanceDue)],
+    ['Days since last payment', meta.idleDays === undefined || meta.idleDays === null ? undefined : String(meta.idleDays)],
+    ["Today's sales", pkrText(meta.todayTotal)],
+    ["Yesterday's sales", pkrText(meta.yesterdayTotal)],
+    ['Change', meta.increasePercent === undefined ? undefined : `${meta.increasePercent > 0 ? '+' : ''}${meta.increasePercent}%`],
+    ['Business date', meta.businessDate],
+  ]
+  return rows.filter((row): row is [string, string] => Boolean(row[1]))
+}
+
+function NotificationDetail({ notification, onBack, onClose }: { notification: AppNotification; onBack: () => void; onClose: () => void }) {
+  const facts = notificationFacts(notification)
+  return <div className="notification-detail">
+    <div className="notification-detail-top">
+      <button type="button" className="notification-text-button" onClick={onBack}><ArrowLeft size={14} /> All notifications</button>
+    </div>
+    <div className={`notification-detail-hero severity-${notification.severity}`}>
+      <span className="notification-row-icon" aria-hidden="true">{getIcon(notification.type)}</span>
+      <div>
+        <span className="notification-detail-type">{TYPE_LABELS[notification.type]} · {SEVERITY_LABEL[notification.severity]}</span>
+        <h3>{notification.title}</h3>
       </div>
     </div>
-  </article>
+    <p className="notification-detail-message">{notification.message}</p>
+    <dl className="notification-detail-facts">
+      <div><dt><Clock size={13} aria-hidden="true" /> Received</dt><dd><time dateTime={notification.createdAt}>{FULL_TIME.format(new Date(notification.createdAt))}</time> <small>({formatRelativeTime(notification.createdAt)})</small></dd></div>
+      {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      <div><dt>Status</dt><dd>Read</dd></div>
+    </dl>
+    <div className="notification-row-actions notification-detail-actions"><NotificationLinks notification={notification} onClose={onClose} /></div>
+  </div>
 }
