@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FilePlus2, Search } from 'lucide-react'
-import { Badge, Button, ConfirmDialog, PageContainer, Panel, SelectMenu, SummaryCard, Table, TableBody, TableHead } from '../components/shared'
+import { FilePlus2, Globe2, History, MapPin, Package, Phone, RefreshCw, Search, ShoppingCart, Truck, Users, Wallet } from 'lucide-react'
+import { Badge, Button, ConfirmDialog, PageContainer, SelectMenu } from '../components/shared'
 import { AddSupplierModal } from '../features/suppliers/components/AddSupplierModal'
 import { SupplierDetailsDrawer } from '../features/suppliers/components/SupplierDetailsDrawer'
 import { SupplierActionsMenu } from '../features/suppliers/components/SupplierActionsMenu'
@@ -56,32 +56,74 @@ export function SuppliersPage() {
     client.removeQueries({ queryKey: ['suppliers', 'detail', id] })
     setAction({ id, mode })
   }
-  return <PageContainer className="sales-page suppliers-page">
-    <div className="page-heading sales-page-heading"><div><div className="eyebrow">Supplier network</div><h1>Suppliers</h1><p>Manage supplier profiles, purchases and recorded invoice payables.</p></div>{canManage && <Button variant="primary" onClick={() => { setNotice(''); setAdding(true) }}><FilePlus2 size={16} /> Add Supplier</Button>}</div>
-    {notice && <div className="supplier-toast" role="status">{notice}<button type="button" aria-label="Dismiss confirmation" onClick={() => setNotice('')}>×</button></div>}
-    <div className="summary-grid suppliers-summary">
-      <SummaryCard title="Total Suppliers" value={lifetime.data ? String(lifetime.data.suppliers.length) : '—'} detail="Current directory · all statuses" tone="blue" />
-      <SummaryCard title="Active Suppliers" value={lifetime.data ? String(lifetime.data.suppliers.filter(row => row.status === 'active').length) : '—'} detail="Currently eligible for new purchases" tone="green" />
-      <SummaryCard title="Purchased Quantity" value={stats ? `${stats.quantityKg.toLocaleString()} kg` : '—'} detail={`${filters.from || filters.to ? 'Selected period' : 'Lifetime'} · filtered suppliers · excludes voids`} tone="blue" />
-      <SummaryCard title="Purchase Value" value={stats ? money(stats.valuePkr) : '—'} detail={`${filters.from || filters.to ? 'Selected period' : 'Lifetime'} · filtered suppliers · excludes voids`} tone="orange" />
-      <SummaryCard title="Outstanding Payables" value={lifetime.data ? money(lifetime.data.stats.outstandingPkr) : '—'} detail="Current · regional invoices with recorded payments" tone="orange" />
-    </div>
-    {Boolean(lifetime.data?.stats.unknownPayableCount) && <p>Legacy invoices with unknown payment attribution: {lifetime.data?.stats.unknownPayableCount}. These are excluded from confirmed payables.</p>}
-    {lifetime.isError && <p role="alert">Current supplier totals are unavailable. <Button onClick={() => void lifetime.refetch()}>Retry totals</Button></p>}
-    <Panel className="sales-table-panel suppliers-table-panel report-style-table">
-      <div className="sales-panel-heading"><div><h2>Supplier Directory</h2><p>{directory.data ? `${rows.length} suppliers matching your filters` : 'Shop-scoped supplier records'}</p></div><div className="supplier-toolbar"><Button onClick={reset}>Reset Filters</Button><Button disabled={directory.isFetching || lifetime.isFetching} onClick={() => void refresh()}>Refresh</Button></div></div>
-      <div className="sales-filter-bar supplier-filters">
-        <label className="search-input"><Search size={16} /><input aria-label="Search suppliers" placeholder="Name, contact or phone" value={filters.search} onChange={event => update('search', event.target.value)} /></label>
-        <SelectMenu value={filters.region} onChange={value => update('region', value)} options={[{ value: '', label: 'All service regions' }, ...(regions.data ?? []).map(row => ({ value: row._id, label: row.name }))]} ariaLabel="Filter suppliers by region" searchable floating />
-        <SelectMenu value={filters.product} onChange={value => update('product', value)} options={[{ value: '', label: 'All supplied products' }, ...(products.data ?? []).map(row => ({ value: row._id, label: `${row.name} / ${row.teaType}` }))]} ariaLabel="Filter suppliers by product" searchable floating />
-        <SelectMenu value={filters.status} onChange={value => update('status', value)} options={[{ value: '', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} ariaLabel="Filter suppliers by status" floating />
+  const allRows = lifetime.data?.suppliers ?? []
+  const activeCount = allRows.filter(row => row.status === 'active').length
+  const regionName = (id: string) => regions.data?.find(region => region._id === id)?.name ?? id
+  const filtered = Boolean(filters.search || filters.region || filters.product || filters.status || filters.from || filters.to)
+  return <PageContainer className="sales-page suppliers-page suppliers-v2">
+    <div className="page-heading suppliers-v2-heading">
+      <div><div className="eyebrow">Supplier network</div><h1>Suppliers</h1><p>The people you buy tea from, what you bought and what you still owe.</p></div>
+      <div className="page-actions">
+        <Button aria-label="Refresh suppliers" disabled={directory.isFetching || lifetime.isFetching} onClick={() => void refresh()}><RefreshCw size={16} /> Refresh</Button>
+        {canManage && <Button variant="primary" onClick={() => { setNotice(''); setAdding(true) }}><FilePlus2 size={16} /> Add Supplier</Button>}
       </div>
-      {(regions.isError || products.isError) && <p role="alert">Filter options unavailable. <Button onClick={() => { void regions.refetch(); void products.refetch() }}>Retry options</Button></p>}
-      <div className="supplier-period"><label>Purchase period<select value={period} onChange={event => { const value = event.target.value; setPeriod(value); setFilters(current => ({ ...current, ...supplierPeriod(value) })) }}><option value="all">Lifetime</option><option value="today">Today</option><option value="week">Last 7 Days</option><option value="month">This Month</option><option value="lastMonth">Last Month</option><option value="custom">Custom Date Range</option></select></label>{period === 'custom' && <><label>From<input type="date" value={filters.from} onChange={event => update('from', event.target.value)} /></label><label>To<input type="date" min={filters.from} value={filters.to} onChange={event => update('to', event.target.value)} /></label></>}<small>Purchase dates filter statistics and history. Service regions filter supplier profiles.</small></div>
-      {directory.isPending && <div className="supplier-skeleton" role="status">Loading suppliers...</div>}
-      {directory.isError && <div className="supplier-state" role="alert"><p>{directory.error.message}</p><Button onClick={() => void directory.refetch()}>Retry suppliers</Button></div>}
-      {directory.data && !directory.isError && <><Table><TableHead><tr><th>Supplier / Contact</th><th>Service Regions</th><th>Products Supplied</th><th>Purchased kg</th><th>Purchase Value</th><th>Last Purchase</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr></TableHead><TableBody>{rows.map(row => <tr key={row._id}><td><div className="supplier-cell"><span className="supplier-avatar">{row.name.slice(0, 2).toUpperCase()}</span><div><button className="text-link" onClick={() => startAction(row._id, 'view')}>{row.name}</button><span>{row.contactPerson || row.phone || 'No contact provided'}</span></div></div></td><td>{row.regions.map(id => regions.data?.find(region => region._id === id)?.name ?? id).join(', ') || 'Not configured'}</td><td>{row.productOfferings?.length ?? 0} offerings / {row.products.length} catalog products</td><td>{row.stats.quantityKg.toLocaleString()}</td><td>{money(row.stats.valuePkr)}</td><td>{row.stats.lastPurchase ?? 'No purchases'}</td><td><Badge tone={row.status === 'active' ? 'success' : 'warning'}>{row.status}</Badge></td><td><SupplierActionsMenu status={row.status} canManage={canManage} name={row.name} onAction={mode => mode === 'delete' ? setPendingDelete({ id: row._id, name: row.name }) : mode === 'buy' ? setBuyingFrom({ id: row._id, name: row.name }) : startAction(row._id, mode)} /></td></tr>)}</TableBody></Table>{!rows.length && <div className="supplier-state"><h3>No suppliers found</h3><p>Add a supplier or adjust your filters.</p><Button onClick={reset}>Reset Filters</Button></div>}<div className="table-footer">Showing {rows.length} suppliers · purchase totals include non-void invoices</div></>}
-    </Panel>
+    </div>
+    {notice && <div className="supplier-toast" role="status">{notice}<button type="button" aria-label="Dismiss confirmation" onClick={() => setNotice('')}>×</button></div>}
+
+    <div className="suppliers-v2-kpis">
+      <SupplierKpi icon={<Users size={18} />} tone="blue" label="Suppliers" value={lifetime.data ? String(allRows.length) : '—'} detail={lifetime.data ? `${activeCount} active` : 'Loading…'} />
+      <SupplierKpi icon={<Package size={18} />} tone="green" label="Purchased" value={stats ? `${stats.quantityKg.toLocaleString('en-PK')} kg` : '—'} detail={filters.from || filters.to ? 'Selected period' : 'All time'} />
+      <SupplierKpi icon={<ShoppingCart size={18} />} tone="violet" label="Purchase value" value={stats ? money(stats.valuePkr) : '—'} detail={filters.from || filters.to ? 'Selected period' : 'All time'} />
+      <SupplierKpi icon={<Wallet size={18} />} tone="orange" label="You still owe" value={lifetime.data ? money(lifetime.data.stats.outstandingPkr) : '—'} detail="Unpaid supplier invoices" />
+    </div>
+    {Boolean(lifetime.data?.stats.unknownPayableCount) && <p className="suppliers-v2-note">{lifetime.data?.stats.unknownPayableCount} older invoices have no payment record and are not counted in "You still owe".</p>}
+    {lifetime.isError && <p role="alert" className="suppliers-v2-note">Supplier totals are unavailable. <Button onClick={() => void lifetime.refetch()}>Retry totals</Button></p>}
+
+    <section className="suppliers-v2-toolbar" aria-label="Filter suppliers">
+      <label className="suppliers-v2-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search suppliers</span><input aria-label="Search suppliers" placeholder="Search name, contact or phone" value={filters.search} onChange={event => update('search', event.target.value)} /></label>
+      <SelectMenu value={filters.region} onChange={value => update('region', value)} options={[{ value: '', label: 'All regions' }, ...(regions.data ?? []).map(row => ({ value: row._id, label: row.name }))]} ariaLabel="Filter suppliers by region" searchable floating />
+      <SelectMenu value={filters.product} onChange={value => update('product', value)} options={[{ value: '', label: 'All products' }, ...(products.data ?? []).map(row => ({ value: row._id, label: row.name }))]} ariaLabel="Filter suppliers by product" searchable floating />
+      <label className="suppliers-v2-period"><span className="sr-only">Purchase period</span><select aria-label="Purchase period" value={period} onChange={event => { const value = event.target.value; setPeriod(value); setFilters(current => ({ ...current, ...supplierPeriod(value) })) }}><option value="all">All time</option><option value="today">Today</option><option value="week">Last 7 days</option><option value="month">This month</option><option value="lastMonth">Last month</option><option value="custom">Custom dates</option></select></label>
+      {period === 'custom' && <div className="suppliers-v2-dates"><label>From<input type="date" value={filters.from} onChange={event => update('from', event.target.value)} /></label><label>To<input type="date" min={filters.from} value={filters.to} onChange={event => update('to', event.target.value)} /></label></div>}
+      <div className="suppliers-v2-chips" role="group" aria-label="Status">
+        {([['', 'All'], ['active', 'Active'], ['inactive', 'Inactive']] as const).map(([value, label]) => <button key={value || 'all'} type="button" aria-pressed={filters.status === value} className={filters.status === value ? 'is-active' : ''} onClick={() => update('status', value)}>{label}</button>)}
+        {filtered && <button type="button" className="suppliers-v2-clear" onClick={reset}>Clear filters</button>}
+      </div>
+    </section>
+    {(regions.isError || products.isError) && <p role="alert" className="suppliers-v2-note">Filter options unavailable. <Button onClick={() => { void regions.refetch(); void products.refetch() }}>Retry options</Button></p>}
+
+    {directory.isPending && <div className="supplier-skeleton" role="status">Loading suppliers...</div>}
+    {directory.isError && <div className="supplier-state" role="alert"><p>{directory.error.message}</p><Button onClick={() => void directory.refetch()}>Retry suppliers</Button></div>}
+    {directory.data && !directory.isError && (!rows.length
+      ? <div className="supplier-state suppliers-v2-empty"><Truck size={26} aria-hidden="true" /><h3>No suppliers found</h3><p>{filtered ? 'Try clearing the filters.' : 'Add the suppliers you buy tea from.'}</p>{filtered ? <Button onClick={reset}>Clear filters</Button> : canManage && <Button variant="primary" onClick={() => setAdding(true)}><FilePlus2 size={16} /> Add Supplier</Button>}</div>
+      : <ul className="suppliers-v2-grid" aria-label="Suppliers">{rows.map(row => {
+        const place = [row.city, row.country].filter(Boolean).join(', ')
+        return <li key={row._id} className={`suppliers-v2-card ${row.status === 'inactive' ? 'is-inactive' : ''}`}>
+          <div className="suppliers-v2-card-head">
+            <span className="suppliers-v2-avatar" aria-hidden="true">{row.name.slice(0, 2).toUpperCase()}</span>
+            <div className="suppliers-v2-identity">
+              <button type="button" className="suppliers-v2-name" onClick={() => startAction(row._id, 'view')}>{row.name}</button>
+              <span>{row.phone ? <><Phone size={13} aria-hidden="true" /> {row.phone}</> : row.contactPerson || 'No phone saved'}</span>
+            </div>
+            <Badge tone={row.status === 'active' ? 'success' : 'warning'}>{row.status === 'active' ? 'Active' : 'Inactive'}</Badge>
+            <SupplierActionsMenu status={row.status} canManage={canManage} name={row.name} onAction={mode => mode === 'delete' ? setPendingDelete({ id: row._id, name: row.name }) : mode === 'buy' ? setBuyingFrom({ id: row._id, name: row.name }) : startAction(row._id, mode)} />
+          </div>
+          <ul className="suppliers-v2-meta">
+            {place && <li><Globe2 size={14} aria-hidden="true" />{place}</li>}
+            {row.regions.length > 0 && <li><MapPin size={14} aria-hidden="true" />{row.regions.map(regionName).join(', ')}</li>}
+          </ul>
+          <dl className="suppliers-v2-stats">
+            <div><dt>Bought</dt><dd>{row.stats.quantityKg.toLocaleString('en-PK')} kg</dd></div>
+            <div><dt>Value</dt><dd>{money(row.stats.valuePkr)}</dd></div>
+            <div><dt>Last purchase</dt><dd>{row.stats.lastPurchase ?? 'None yet'}</dd></div>
+          </dl>
+          <div className="suppliers-v2-card-actions">
+            <Button onClick={() => startAction(row._id, 'purchases')}><History size={15} /> History</Button>
+            {canManage && row.status === 'active' && <Button variant="primary" onClick={() => setBuyingFrom({ id: row._id, name: row.name })}><ShoppingCart size={15} /> Buy</Button>}
+          </div>
+        </li>
+      })}</ul>)}
+    {directory.data && rows.length > 0 && <p className="suppliers-v2-footer">Showing {rows.length} supplier{rows.length === 1 ? '' : 's'} · totals exclude reversed purchases</p>}
     {adding && <AddSupplierModal onClose={() => setAdding(false)} onSave={saved} onViewExisting={id => { setAdding(false); startAction(id, 'view'); void refresh() }} />}
     {action && (action.mode === 'view' || action.mode === 'purchases') && <SupplierDetailsDrawer key={action.id} onViewExisting={id => startAction(id, 'view')} canManage={canManage} id={action.id} from={filters.from} to={filters.to} purchasesOnly={action.mode === 'purchases'} onClose={() => setAction(null)} />}
     {action && (action.mode === 'edit' || action.mode === 'status') && (!edit.data ? <div className="modal-backdrop"><section className="sale-modal supplier-loading" role="dialog" aria-modal="true" aria-label="Load supplier for editing"><p role={edit.isError ? 'alert' : 'status'}>{edit.isError ? edit.error.message : 'Loading current supplier record...'}</p>{edit.isError && <Button onClick={() => void edit.refetch()}>Retry</Button>}<Button onClick={() => setAction(null)}>Close</Button></section></div> : <AddSupplierModal key={`${action.id}-${action.mode}`} supplier={action.mode === 'status' ? { ...edit.data.supplier, status: edit.data.supplier.status === 'active' ? 'inactive' : 'active' } : edit.data.supplier} onClose={() => setAction(null)} onSave={saved} onViewExisting={id => { setAdding(false); startAction(id, 'view'); void refresh() }} />)}
@@ -106,3 +148,7 @@ export function SuppliersPage() {
 
 
 
+
+function SupplierKpi({ icon, label, value, detail, tone }: { icon: React.ReactNode; label: string; value: string; detail: string; tone: 'blue' | 'green' | 'violet' | 'orange' }) {
+  return <div className={`suppliers-v2-kpi tone-${tone}`}><span className="suppliers-v2-kpi-icon" aria-hidden="true">{icon}</span><div><p>{label}</p><strong>{value}</strong><small>{detail}</small></div></div>
+}
